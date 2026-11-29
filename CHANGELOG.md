@@ -7,6 +7,43 @@ uses semantic versioning.
 Releases that change the rendered SwiftSandbox spec (and therefore replace
 running replicas on upgrade) say so under "Upgrade notes".
 
+## Unreleased
+
+### Fixed
+
+- The cache signer no longer refuses every compiler sandbox on KubeSwift
+  v0.28.0 and later. KubeSwift stores `spec.operatingMode: Running` on
+  every SwiftSandbox since v0.28.0, and the signer refused it because a
+  compiler never set that field, so no cache was signed
+  (`CompilerCheckFailed`) and replicas ran without one. The signer now
+  accepts `operatingMode` with the value `Running` only. Tested in envtest
+  with the KubeSwift v0.29.0 CRDs; the compiled-cache e2e was not run on
+  v0.29.0. Compile mode still fails on SwiftKernel `kernels/sandbox:6.6.22`
+  or later, where KubeSwift runs the runtime image's `USER`.
+
+### Security
+
+- Go dependencies: OpenTelemetry v1.47.0 (GO-2026-6974) in the controller
+  module, and `klauspost/compress` v1.20.2 (GO-2026-6865), OpenTelemetry
+  v1.47.0 and `golang.org/x/net` v0.63.0 (GO-2026-6860, GO-2026-6866) in
+  the cache signer's cosign module.
+- The cache signer image is built with Go 1.27.4 (GO-2026-6859 in
+  `net/http`).
+
+### Changed
+
+- Go 1.26.11 for the controller and runtime images, and the KubeSwift test
+  dependency is v0.29.0, so the contract test and envtest use the v0.29.0
+  Go types and CRDs.
+
+### Upgrade notes
+
+- A compile that is running while KubeSwift is upgraded from v0.27 or
+  earlier to v0.28.0 or later fails the signer's check once
+  (`CompilerCheckFailed`): the API server adds `operatingMode` to the
+  stored spec, so it no longer matches the hash recorded at creation. The
+  next compile attempt is signed as usual.
+
 ## v0.3.1 (2026-10-29)
 
 A patch release that corrects the lifecycle of the SwiftArtifactPlacements

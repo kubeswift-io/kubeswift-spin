@@ -46,8 +46,10 @@ v0.19.1):
     directory as an OCI artifact, pushed with platform credentials the
     guest never sees;
   - warm-slot checkout artifact attachment and guest-agent-aware pools.
-- A SwiftSandbox's spec is immutable except `spec.ttl` (admission webhook)
-  until the sandbox is being deleted, when the webhook stops validating.
+- A SwiftSandbox's spec is immutable except `spec.ttl` and, from KubeSwift
+  v0.28.0, `spec.operatingMode` (admission webhook) until the sandbox is
+  being deleted, when the webhook stops validating. KubeSwift refuses to
+  suspend a sandbox with `spec.outputs`.
   KubeSwift tags an exported artifact `<sandbox UID>.<output name>` in the
   destination repository; only its export Job pushes it.
 - KubeSwift's node artifact cache (`/var/lib/kubeswift/sandbox-artifacts`)
@@ -204,10 +206,13 @@ platform signed for the same identity.
   that writes signatures. It never runs tenant code.
 - For a record whose compile attempt exported an artifact, it checks,
   independently of the cache manager: the compiler sandbox exists with the
-  recorded UID and is not being deleted (its spec is then frozen); its whole
-  stored spec, every field included, hashes to the hash the cache manager
+  recorded UID and is not being deleted (its spec then changes only in
+  `ttl` and `operatingMode`); its whole stored spec, every field but `ttl`
+  included, hashes to the hash the cache manager
   recorded at creation; it sets no field a compiler never has (artifacts,
-  model, scratch disk, GPU, probes, pool, pod metadata), no environment
+  model, scratch disk, GPU, probes, pool, pod metadata), and
+  `operatingMode`, which KubeSwift v0.28.0 and later default, only as
+  `Running`; no environment
   variable other than literal Spin variables and the registry credential
   list, no secret file other than registry credentials and no port; it runs
   an allowed runtime image in compile mode for the record's source with the
