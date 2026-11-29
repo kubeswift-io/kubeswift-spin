@@ -18,8 +18,16 @@ running replicas on upgrade) say so under "Upgrade notes".
   (`CompilerCheckFailed`) and replicas ran without one. The signer now
   accepts `operatingMode` with the value `Running` only. Tested in envtest
   with the KubeSwift v0.29.0 CRDs; the compiled-cache e2e was not run on
-  v0.29.0. Compile mode still fails on SwiftKernel `kernels/sandbox:6.6.22`
-  or later, where KubeSwift runs the runtime image's `USER`.
+  v0.29.0.
+- The runtime image (`spin-4.2.5-r2`) sets `USER 0:0`. KubeSwift v0.25.0
+  and later run an image's `USER` once the SwiftKernel is
+  `kernels/sandbox:6.6.22` or later, and give it the sandbox's Secret
+  files. With `USER 65532`, the entrypoint started without root there:
+  compile mode refused to run, and Spin could read the registry
+  credentials and Secret-backed runtime configuration meant only for the
+  entrypoint. The entrypoint now starts as root on every kernel and drops
+  to UID 65532 before it runs Spin, as on older kernels, where KubeSwift
+  still records an `ImageUserIgnored` Warning Event.
 
 ### Security
 
@@ -37,6 +45,9 @@ running replicas on upgrade) say so under "Upgrade notes".
   Go types and CRDs.
 
 ### Upgrade notes
+
+- The default runtime image changes (`spin-4.2.5-r2`), so upgrading
+  replaces each replica that uses it once.
 
 - A compile that is running while KubeSwift is upgraded from v0.27 or
   earlier to v0.28.0 or later fails the signer's check once

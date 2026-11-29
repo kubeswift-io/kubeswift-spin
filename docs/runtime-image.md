@@ -7,7 +7,7 @@ every SpinApp: the application is not baked in, Spin pulls it at start.
 ## Versioning
 
 The runtime image is versioned independently of the controller. Its tag is
-in `runtime/VERSION` (currently `spin-4.2.5-r1`: the Spin version and a
+in `runtime/VERSION` (currently `spin-4.2.5-r2`: the Spin version and a
 revision for entrypoint or base image changes), and the chart's
 `runtimeImage.tag` must match it (`make helm-lint` checks this). The release
 workflow builds and pushes the runtime image only when that tag does not
@@ -31,9 +31,12 @@ the image needs no C library.
 
 ## Entrypoint contract
 
-KubeSwift runs the sandbox command as root and ignores the image `USER`.
-The entrypoint (`cmd/spin-entrypoint`) is therefore what makes Spin
-unprivileged:
+The runtime image sets `USER 0:0`, so KubeSwift runs the sandbox command
+as root on every kernel. (KubeSwift v0.25.0 and later run an image's
+`USER` once the SwiftKernel is `kernels/sandbox:6.6.22` or later; on older
+kernels they run the workload as root and record an `ImageUserIgnored`
+Warning Event.) The entrypoint
+(`cmd/spin-entrypoint`) is therefore what makes Spin unprivileged:
 
 1. Accept only `up ...` (the controller's arguments), `compile ...` (see
    [Compile mode](#compile-mode)) or `--version`.
@@ -177,12 +180,13 @@ make runtime-test RUNTIME_IMAGE=kubeswift-spin-runtime:dev
 ```
 
 `hack/test-runtime-image.sh` starts a local registry, pushes three example
-applications with `spin registry push`, and runs the image as root with the
-same entrypoint arguments and environment the controller generates. It
+applications with `spin registry push`, and runs the image as its own user
+(root) with the same entrypoint arguments and environment the controller
+generates. It
 checks:
 
 - the expected files exist and no shell, package manager, `curl` or `wget`
-  is present; the image user is 65532; image metadata and history contain
+  is present; the image user is 0:0; image metadata and history contain
   no credential-like values
 - `spin --version` reports v4.2.5
 - the entrypoint rejects other commands and mismatched runtime-config input

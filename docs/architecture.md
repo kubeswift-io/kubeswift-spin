@@ -78,8 +78,10 @@ warm-pool checkout (next list); the others still hold.
   `valueFrom` is silently dropped. There is no secret or file projection.
 - The launcher pod has `restartPolicy: Never`; a workload exit makes the
   sandbox terminal.
-- The guest agent runs the workload as root and does not apply the OCI image
-  user.
+- The guest agent runs the workload as root unless the OCI image names a
+  `USER` or `spec.securityContext` sets one (KubeSwift v0.25.0 and later,
+  with `kernels/sandbox:6.6.22` or later). The runtime image sets
+  `USER 0:0`.
 - Networked modes create a deny-ingress NetworkPolicy, and the guest sits
   behind the launcher pod's NAT. There is no port exposure, no Service
   integration and no readiness probe for sandboxes.

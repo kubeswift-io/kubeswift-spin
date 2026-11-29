@@ -63,7 +63,9 @@ run_sandbox() {
       eflags+=(-e "$e")
     fi
   done
-  docker run -d --name "$name" --network host --user 0 "${eflags[@]}" \
+  # No --user: the image's own user, as KubeSwift runs it on kernels that
+  # honour the image USER.
+  docker run -d --name "$name" --network host "${eflags[@]}" \
     --entrypoint /usr/local/bin/kubeswift-spin-entrypoint "$IMAGE" \
     up "--from=$ref" --insecure "--listen=127.0.0.1:$port" "${args[@]}" >/dev/null
   CONTAINERS+=("$name")
@@ -88,7 +90,7 @@ for f in bin/sh bin/bash usr/bin/apt usr/bin/apt-get usr/bin/dpkg sbin/apk usr/b
 done
 grep -qx 'var/lib/kubeswift-spin/' "$TMP/files" && ok "image has /var/lib/kubeswift-spin" || fail "image lacks /var/lib/kubeswift-spin"
 user="$(docker image inspect "$IMAGE" --format '{{.Config.User}}')"
-[[ "$user" == "65532:65532" ]] && ok "image user is 65532:65532" || fail "image user is [$user]"
+[[ "$user" == "0:0" ]] && ok "image user is 0:0 (the entrypoint drops root)" || fail "image user is [$user]"
 if docker image inspect "$IMAGE" --format '{{json .Config.Env}}' | grep -Eiq 'token|password|secret|credential'; then
   fail "image environment contains credential-like variables"
 else

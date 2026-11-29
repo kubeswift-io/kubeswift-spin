@@ -202,8 +202,11 @@ application.
 - Based on distroless `static`: no shell, no package manager, no
   interpreters. `make runtime-test` asserts the absence of `/bin/sh`,
   package managers, `curl` and `wget`.
-- KubeSwift starts the workload as root and ignores the image `USER`. The
-  entrypoint therefore creates its working directories, clears
+- The runtime image sets `USER 0:0`, so KubeSwift starts the workload as
+  root on every kernel (KubeSwift v0.25.0 and later run an image's `USER`
+  on `kernels/sandbox:6.6.22` or later, which would hand Secret files to
+  that user and start the entrypoint without root). The entrypoint
+  therefore creates its working directories, clears
   supplementary groups, switches to UID and GID 65532, verifies the switch,
   sets `PR_SET_NO_NEW_PRIVS`, and execs Spin. Spin and its trigger processes
   run unprivileged in the guest (verified by `make runtime-test`).
