@@ -1,6 +1,19 @@
 # Placement readiness while a pool has no pod
 
-Status: proposal for KubeSwift, not filed. Observed on KubeSwift v0.20.0.
+Status: partly addressed in KubeSwift v0.21.2
+([kubeswift-io/kubeswift#889](https://github.com/kubeswift-io/kubeswift/issues/889),
+fixed by [#890](https://github.com/kubeswift-io/kubeswift/pull/890)). A
+placement's targets are the nodes that run a slot of the pool, warm or
+claimed by a SwiftSandbox; v0.20.0 already counted claimed slots, because
+a checkout keeps the pool label, so the problem below was misdiagnosed.
+v0.21.2 stops false `Prepared` to `Preparing` flaps, keeps a node
+`Prepared` while it is rechecked, and keeps a prepared node whose last
+slot left in `status.nodes` with reason `NotATarget` (not a target, no
+effect on the condition) until its 15-minute recheck would be due, so a
+refill that lands back on it finds it `Prepared` at once. A placement
+still reports `NoTargetNodes` while no slot of the pool runs on any node,
+and always for a pool with `minWarm: 0`. Observed on KubeSwift v0.20.0.
+The text below is the original proposal.
 
 ## Problem
 
