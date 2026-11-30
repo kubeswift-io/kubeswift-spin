@@ -23,6 +23,7 @@ import (
 	"sigs.k8s.io/yaml"
 
 	upstream "github.com/kubeswift-io/kubeswift/api/sandbox/v1alpha1"
+	upstreamswift "github.com/kubeswift-io/kubeswift/api/swift/v1alpha1"
 
 	ours "github.com/kubeswift-io/kubeswift-spin/internal/sandboxapi"
 )
@@ -138,6 +139,8 @@ func TestConstantsMatchUpstream(t *testing.T) {
 	eq("condition Resolved", ours.SwiftSandboxConditionResolved, upstream.SwiftSandboxConditionResolved)
 	eq("condition GuestRunning", ours.SwiftSandboxConditionGuestRunning, upstream.SwiftSandboxConditionGuestRunning)
 	eq("condition WorkloadReady", ours.SwiftSandboxConditionWorkloadReady, upstream.SwiftSandboxConditionWorkloadReady)
+	eq("nestedVirtualization Enabled", string(ours.NestedVirtualizationEnabled), string(upstreamswift.NestedVirtualizationEnabled))
+	eq("identity spiffe Enabled", string(ours.SandboxIdentitySPIFFEEnabled), string(upstream.SandboxIdentitySPIFFEEnabled))
 	for _, o := range []struct{ ours, up string }{
 		{string(ours.SandboxOutputPending), string(upstream.SandboxOutputPending)},
 		{string(ours.SandboxOutputCollecting), string(upstream.SandboxOutputCollecting)},

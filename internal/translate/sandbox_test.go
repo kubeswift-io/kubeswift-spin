@@ -348,11 +348,12 @@ func TestPoolMismatches(t *testing.T) {
 	bad.Spec.RootfsMode = sandboxv1alpha1.SandboxRootfsVirtiofs
 	bad.Spec.KernelProfileRef = &corev1.LocalObjectReference{Name: "k"}
 	bad.Spec.VerifyKeySecretRef = &sandboxv1alpha1.SecretObjectReference{Name: "v"}
-	bad.Spec.NodeSelector = map[string]string{"a": "b"}
 	bad.Spec.GPUProfileRef = &corev1.LocalObjectReference{Name: "gpu"}
 	bad.Spec.Model = &sandboxv1alpha1.SandboxModel{ImageRef: "m"}
+	bad.Spec.NestedVirtualization = sandboxv1alpha1.NestedVirtualizationEnabled
+	bad.Spec.Identity = &sandboxv1alpha1.SandboxIdentity{SPIFFE: sandboxv1alpha1.SandboxIdentitySPIFFEEnabled}
 	mm := PoolMismatches(&tmpl.Spec, "apps", bad)
-	for _, field := range []string{"image", "cpu", "memory", "network.mode", "rootfsMode", "kernelProfileRef", "verifyKeySecretRef", "nodeSelector", "gpuProfileRef", "model"} {
+	for _, field := range []string{"image", "cpu", "memory", "network.mode", "rootfsMode", "kernelProfileRef", "verifyKeySecretRef", "gpuProfileRef", "model", "nestedVirtualization", "identity"} {
 		found := false
 		for _, m := range mm {
 			if strings.HasPrefix(m, field+":") {
@@ -368,8 +369,50 @@ func TestPoolMismatches(t *testing.T) {
 	explicit.Spec.CPU = 1
 	explicit.Spec.Network.Mode = sandboxv1alpha1.SandboxNetworkRestricted
 	explicit.Spec.RootfsMode = sandboxv1alpha1.SandboxRootfsBlock
+	explicit.Spec.NestedVirtualization = "Disabled"
+	explicit.Spec.Identity = &sandboxv1alpha1.SandboxIdentity{SPIFFE: "Disabled"}
 	if mm := PoolMismatches(&tmpl.Spec, "apps", explicit); len(mm) != 0 {
 		t.Fatalf("defaults treated as mismatches: %v", mm)
+	}
+}
+
+// The node selector is compared as KubeSwift compares it at checkout: every
+// label the sandbox requires must be one the pool requires too.
+func TestPoolNodeSelector(t *testing.T) {
+	tmpl, _ := BuildTemplate(testApp(), testProfile(), DefaultResourcePolicy(), legacy)
+	pool := &sandboxv1alpha1.SwiftSandboxPool{Spec: sandboxv1alpha1.SwiftSandboxPoolSpec{
+		Image:  runtimeImage,
+		Memory: resource.MustParse("512Mi"),
+	}}
+	cases := []struct {
+		name     string
+		sandbox  map[string]string
+		pool     map[string]string
+		mismatch string
+	}{
+		{name: "neither"},
+		{name: "equal", sandbox: map[string]string{"zone": "a"}, pool: map[string]string{"zone": "a"}},
+		{name: "pool requires more", sandbox: map[string]string{"zone": "a"}, pool: map[string]string{"zone": "a", "disk": "ssd"}},
+		{name: "only the pool", pool: map[string]string{"disk": "ssd"}},
+		{name: "only the sandbox", sandbox: map[string]string{"zone": "a", "disk": "ssd"},
+			mismatch: "nodeSelector: the pool does not require disk=ssd, zone=a"},
+		{name: "different value", sandbox: map[string]string{"zone": "a"}, pool: map[string]string{"zone": "b"},
+			mismatch: "nodeSelector: the pool does not require zone=a"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			spec := tmpl.Spec.DeepCopy()
+			spec.NodeSelector = tc.sandbox
+			p := pool.DeepCopy()
+			p.Spec.NodeSelector = tc.pool
+			mm := PoolMismatches(spec, "apps", p)
+			switch {
+			case tc.mismatch == "" && len(mm) != 0:
+				t.Fatalf("unexpected mismatches: %v", mm)
+			case tc.mismatch != "" && (len(mm) != 1 || mm[0] != tc.mismatch):
+				t.Fatalf("mismatches %v, want [%s]", mm, tc.mismatch)
+			}
+		})
 	}
 }
 
@@ -382,5 +425,25 @@ func TestPoolDefaultKernelIsNormalized(t *testing.T) {
 	}}
 	if mm := PoolMismatches(&tmpl.Spec, "apps", pool); len(mm) != 0 {
 		t.Fatalf("explicit default kernel treated as a mismatch: %v", mm)
+	}
+}
+
+// Egress CIDRs are compared in canonical form, as KubeSwift compares them.
+func TestPoolEgressCIDRCanonical(t *testing.T) {
+	tmpl, _ := BuildTemplate(testApp(), testProfile(), DefaultResourcePolicy(), legacy)
+	rule := func(cidr string) *sandboxv1alpha1.SandboxEgress {
+		return &sandboxv1alpha1.SandboxEgress{Allow: []sandboxv1alpha1.SandboxEgressRule{{CIDR: cidr, Ports: []sandboxv1alpha1.SandboxEgressPort{{Port: 443}}}}}
+	}
+	spec := tmpl.Spec.DeepCopy()
+	spec.Network.Egress = rule("10.0.0.5/24")
+	pool := &sandboxv1alpha1.SwiftSandboxPool{Spec: sandboxv1alpha1.SwiftSandboxPoolSpec{
+		Image: runtimeImage, Memory: resource.MustParse("512Mi"), Network: sandboxv1alpha1.SandboxNetwork{Egress: rule("10.0.0.0/24")},
+	}}
+	if mm := PoolMismatches(spec, "apps", pool); len(mm) != 0 {
+		t.Fatalf("equivalent CIDRs treated as a mismatch: %v", mm)
+	}
+	pool.Spec.Network.Egress = rule("10.0.1.0/24")
+	if mm := PoolMismatches(spec, "apps", pool); len(mm) != 1 || !strings.HasPrefix(mm[0], "network.egress:") {
+		t.Fatalf("different CIDRs: mismatches %v", mm)
 	}
 }
