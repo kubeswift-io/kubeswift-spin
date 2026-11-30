@@ -24,6 +24,11 @@ running replicas on upgrade) say so under "Upgrade notes".
 - Egress CIDRs of a warm pool are compared in canonical form, as KubeSwift
   compares them, so `10.0.0.5/24` in the executor and `10.0.0.0/24` in the
   pool are no longer refused.
+- A replica whose launcher pod no node can take now says why on the
+  SpinApp: `Progressing` reads "sandbox <name> is waiting: Pending: waiting
+  for a node: ..." with the scheduler's reason. KubeSwift v0.25.0 and later
+  report this only in the sandbox's `status.message` and an Event, with no
+  condition, so the SpinApp showed only how many sandboxes were running.
 - The cache signer no longer refuses every compiler sandbox on KubeSwift
   v0.28.0 and later. KubeSwift stores `spec.operatingMode: Running` on
   every SwiftSandbox since v0.28.0, and the signer refused it because a
