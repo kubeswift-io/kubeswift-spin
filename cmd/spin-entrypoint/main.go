@@ -3,11 +3,14 @@
 // runtime-config file and registry credentials the controller asked for,
 // drops root, and execs Spin.
 //
-// KubeSwift starts the sandbox workload as root and does not apply the OCI
-// image user, so dropping privileges here is what keeps the Spin process
-// unprivileged inside the guest. Secret files KubeSwift delivers are owned by
-// root with mode 0400; they are read here, before the drop, and the Spin user
-// gets its own copies. The entrypoint never logs or echoes their contents.
+// The runtime image sets USER 0:0, so KubeSwift starts the workload as root
+// on every kernel: older kernels ignore the image user, and kernels that
+// apply it (KubeSwift v0.25.0 and later) apply root. Dropping privileges here
+// is what keeps the Spin process unprivileged inside the guest. KubeSwift
+// gives the Secret files it delivers to the workload user, root, with mode
+// 0400; they are read here, before the drop, and the Spin user gets its own
+// copies. The entrypoint refuses to run with Secret files when it does not
+// start as root, and never logs or echoes their contents.
 package main
 
 import (
@@ -66,6 +69,9 @@ func run(args []string) error {
 	if len(args) == 1 && args[0] == reapCommand {
 		return reap()
 	}
+	if err := checkStartUser(os.Geteuid(), os.Environ()); err != nil {
+		return err
+	}
 	p, err := buildPlan(args, os.Environ(), os.ReadFile)
 	if err != nil {
 		return err
@@ -93,6 +99,28 @@ func run(args []string) error {
 	// The binary path is a constant and the arguments are the `spin up`
 	// flags the controller built; buildPlan rejects any other command.
 	return syscall.Exec(runtimecontract.SpinPath, p.argv, p.env) //nolint:gosec // fixed binary, validated arguments
+}
+
+// checkStartUser refuses Secret files when the entrypoint did not start as
+// root. KubeSwift gives those files to the workload user, so a runtime image
+// or securityContext with another user would let Spin read them, and the
+// entrypoint could not drop privileges first.
+func checkStartUser(euid int, environ []string) error {
+	if euid == 0 {
+		return nil
+	}
+	var set []string
+	for _, kv := range environ {
+		k, v, _ := strings.Cut(kv, "=")
+		if (k == runtimecontract.RuntimeConfigFileEnv || k == runtimecontract.RegistryAuthFilesEnv) && v != "" {
+			set = append(set, k)
+		}
+	}
+	if len(set) == 0 {
+		return nil
+	}
+	slices.Sort(set)
+	return fmt.Errorf("%s set but the entrypoint started as UID %d, not root: KubeSwift gives Secret files to the workload user, so the runtime image must set USER 0:0 and the sandbox must not set another user", strings.Join(set, " and "), euid)
 }
 
 // internalEnv reports whether an environment variable is part of the

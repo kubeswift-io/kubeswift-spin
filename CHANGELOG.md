@@ -18,11 +18,38 @@ running replicas on upgrade) say so under "Upgrade notes".
   (`CompilerCheckFailed`) and replicas ran without one. The signer now
   accepts `operatingMode` with the value `Running` only. Tested in envtest
   with the KubeSwift v0.29.0 CRDs; the compiled-cache e2e was not run on
-  v0.29.0. Compile mode still fails on SwiftKernel `kernels/sandbox:6.6.22`
-  or later, where KubeSwift runs the runtime image's `USER`.
+  v0.29.0.
+- The runtime image (`spin-4.2.5-r2`) sets `USER 0:0`. KubeSwift v0.25.0
+  and later run an image's `USER` once the SwiftKernel is
+  `kernels/sandbox:6.6.22` or later, and give it the sandbox's Secret
+  files. With `USER 65532`, the entrypoint started without root there, so
+  compile mode refused to run (see also Security). The entrypoint now
+  starts as root on every kernel and drops to UID 65532 before it runs
+  Spin, as on older kernels, where KubeSwift still records an
+  `ImageUserIgnored` Warning Event. Validated with the KVM e2e (phases 1
+  to 5 and 7 to 9) on KubeSwift v0.30.0 with `kernels/sandbox:6.6.25`;
+  compile mode, local applications and the private registry were not run
+  on that kernel.
+- The KVM e2e's warm-pool phase passes the base executor's
+  `spin.kubeswift.io/runtime-image` annotation to the executor it creates,
+  so it no longer fails with `WarmPoolIncompatible` when the runtime image
+  is set on the executor. Phase 1 also checks that the workload starts as
+  root (`status.user`), and `make runtime-test` checks the GID and
+  `no_new_privs` of the Spin processes and the new refusal.
 
 ### Security
 
+- With KubeSwift v0.25.0 or later and `kernels/sandbox:6.6.22` or later,
+  runtime images up to `spin-4.2.5-r1` let Spin read the original Secret
+  files. Spin already gets copies of the Secret-backed runtime
+  configuration and, on the registry path, of the registry credentials;
+  the added exposure was the registry credentials on the local-application
+  path and any keys of a Docker config file outside `auths`. Fixed by the
+  `spin-4.2.5-r2` runtime image (see Fixed). In `up` mode the entrypoint
+  now also refuses to run when it did not start as root and
+  `KUBESWIFT_SPIN_REGISTRY_AUTH_FILES` or
+  `KUBESWIFT_SPIN_RUNTIME_CONFIG_FILE` is set, as compile mode already
+  did.
 - Go dependencies: OpenTelemetry v1.47.0 (GO-2026-6974) in the controller
   module, and `klauspost/compress` v1.20.2 (GO-2026-6865), OpenTelemetry
   v1.47.0 and `golang.org/x/net` v0.63.0 (GO-2026-6860, GO-2026-6866) in
@@ -38,6 +65,8 @@ running replicas on upgrade) say so under "Upgrade notes".
 
 ### Upgrade notes
 
+- The default runtime image changes (`spin-4.2.5-r2`), so upgrading
+  replaces each replica that uses it once.
 - A compile that is running while KubeSwift is upgraded from v0.27 or
   earlier to v0.28.0 or later fails the signer's check once
   (`CompilerCheckFailed`): the API server adds `operatingMode` to the

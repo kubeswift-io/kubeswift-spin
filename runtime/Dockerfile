@@ -52,7 +52,11 @@ COPY --from=spin /out/spin /usr/local/bin/spin
 COPY --from=spin /out/LICENSE /usr/share/doc/spin/LICENSE
 COPY --from=entrypoint /out/kubeswift-spin-entrypoint /usr/local/bin/kubeswift-spin-entrypoint
 COPY --from=entrypoint --chown=65532:65532 /out/var/lib/kubeswift-spin /var/lib/kubeswift-spin
-USER 65532:65532
+# Root, not the base image's 65532: the entrypoint must start as root to
+# prepare the guest and read Secret files, and drops to 65532 itself before
+# it runs Spin. KubeSwift v0.25.0 and later run an image's USER on
+# kernels/sandbox 6.6.22 or later.
+USER 0:0
 ENTRYPOINT ["/usr/local/bin/kubeswift-spin-entrypoint"]
 CMD ["--version"]
 LABEL org.opencontainers.image.title="kubeswift-spin-runtime" \
