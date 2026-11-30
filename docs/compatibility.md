@@ -186,14 +186,15 @@ not run.
 - With the v0.3.1 runtime image (`USER 65532`), the KVM e2e passed phases
   1 to 5 and 7 to 9 (64 checks), and KubeSwift recorded no
   `ImageUserIgnored` Event. The workload started as UID 65532. The e2e
-  does not check which user the entrypoint starts as, so it does not
-  detect that the Secret files are readable by Spin on this kernel.
-- With a runtime image built from the `spin-4.2.5-r2` source (`USER 0:0`),
-  set on the executor with `spin.kubeswift.io/runtime-image` and served
-  from the lab registry, the KVM e2e passed the same phases (64 checks),
-  with no `ImageUserIgnored` Event. That the entrypoint starts as root and
-  runs Spin as UID 65532 is checked by `make runtime-test`, not on the
-  lab.
+  did not yet check which user the workload starts as; phase 1 now checks
+  `status.user` and fails with this image on such a kernel.
+- With a runtime image built from the `spin-4.2.5-r2` source (`USER 0:0`,
+  and the entrypoint's refusal of Secret files when it does not start as
+  root), set on the executor with `spin.kubeswift.io/runtime-image` and
+  served from the lab registry, the KVM e2e passed the same phases (65
+  checks, including `status.user` `0:0`), with no `ImageUserIgnored`
+  Event. That the entrypoint then runs Spin as UID and GID 65532 with
+  `no_new_privs` is checked by `make runtime-test`, not on the lab.
 - The first run with that image failed phase 4: the warm-pool executor the
   e2e creates did not take the base executor's runtime image, so its
   SpinApp and its pool disagreed (`WarmPoolIncompatible`). The e2e now

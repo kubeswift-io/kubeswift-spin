@@ -333,6 +333,13 @@ start=$EPOCHREALTIME
 wait_available "hello-e2e-0 Running and the SpinApp Available" hello-e2e
 echo "   time to Available: $(since "$start")"
 ready_replicas hello-e2e 1 && ok "readyReplicas 1" || fail "readyReplicas"
+# The entrypoint must start as root to read the Secret files and drop to
+# UID 65532 itself. KubeSwift records the workload user in status.user:
+# empty is root (including an image user the kernel ignores), and on kernels
+# that apply the image user it is the runtime image's USER, 0:0.
+wl_user="$(jp swiftsandbox/hello-e2e-0 '{.status.user}')"
+[[ "${wl_user%%:*}" == "" || "${wl_user%%:*}" == "0" || "${wl_user%%:*}" == "root" ]] && ok "the workload starts as root (status.user \"$wl_user\")" \
+  || fail "the workload starts as $wl_user, not root: the runtime image must set USER 0:0"
 # Readiness is reported from the sandbox; the Service routes once the
 # EndpointSlice lists the launcher pod, which can lag by a moment.
 until_true "ready Service endpoint" has_endpoints hello-e2e 1

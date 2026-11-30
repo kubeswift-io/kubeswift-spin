@@ -205,3 +205,43 @@ func TestErrorsDoNotEchoConfig(t *testing.T) {
 		t.Fatalf("parse error echoes the runtime config: %v", err)
 	}
 }
+
+func TestCheckStartUser(t *testing.T) {
+	cfg := runtimecontract.RuntimeConfigFileEnv + "=" + runtimecontract.SecretRuntimeConfigPath
+	auth := runtimecontract.RegistryAuthFilesEnv + "=" + runtimecontract.RegistryAuthDir + "/0.json"
+	cases := []struct {
+		name    string
+		euid    int
+		env     []string
+		wantErr []string
+	}{
+		{name: "root with secret files", euid: 0, env: []string{cfg, auth}},
+		{name: "non-root without secret files", euid: 65532, env: []string{"PATH=/bin", runtimecontract.RuntimeConfigEnv + "=e30="}},
+		{name: "non-root with an empty list", euid: 65532, env: []string{runtimecontract.RegistryAuthFilesEnv + "="}},
+		{name: "non-root with the runtime config file", euid: 65532, env: []string{cfg}, wantErr: []string{runtimecontract.RuntimeConfigFileEnv, "UID 65532", "USER 0:0"}},
+		{name: "non-root with both", euid: 1000, env: []string{auth, cfg}, wantErr: []string{runtimecontract.RegistryAuthFilesEnv + " and " + runtimecontract.RuntimeConfigFileEnv, "UID 1000"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := checkStartUser(tc.euid, tc.env)
+			if len(tc.wantErr) == 0 {
+				if err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatal("expected an error")
+			}
+			for _, w := range tc.wantErr {
+				if !strings.Contains(err.Error(), w) {
+					t.Errorf("error %q does not contain %q", err, w)
+				}
+			}
+			// The message names variables, never their values.
+			if strings.Contains(err.Error(), runtimecontract.RegistryAuthDir) || strings.Contains(err.Error(), runtimecontract.SecretRuntimeConfigPath) {
+				t.Errorf("error %q contains a value", err)
+			}
+		})
+	}
+}

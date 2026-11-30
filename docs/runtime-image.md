@@ -39,7 +39,10 @@ Warning Event.) The entrypoint
 (`cmd/spin-entrypoint`) is therefore what makes Spin unprivileged:
 
 1. Accept only `up ...` (the controller's arguments), `compile ...` (see
-   [Compile mode](#compile-mode)) or `--version`.
+   [Compile mode](#compile-mode)) or `--version`. Refuse to run when the
+   entrypoint did not start as root and `KUBESWIFT_SPIN_RUNTIME_CONFIG_FILE`
+   or `KUBESWIFT_SPIN_REGISTRY_AUTH_FILES` is set: KubeSwift gives Secret
+   files to the workload user, so Spin would own them.
 2. Create `/var/lib/kubeswift-spin/{state,home,tmp}` with mode 0700.
 3. Runtime configuration, at most 64 KiB, written to
    `/var/lib/kubeswift-spin/runtime-config.toml` with mode 0600. It comes
@@ -189,9 +192,11 @@ checks:
   is present; the image user is 0:0; image metadata and history contain
   no credential-like values
 - `spin --version` reports v4.2.5
-- the entrypoint rejects other commands and mismatched runtime-config input
+- the entrypoint rejects other commands and mismatched runtime-config input,
+  and refuses Secret files when it is started as UID 65532
 - hello-http is pulled from the registry and serves the expected response
-- every process in the container runs as UID 65532
+- every process in the container runs as UID and GID 65532 with
+  `no_new_privs`
 - SIGTERM stops Spin with exit status 0 in under 5 seconds
 - a key-value store and an `llm_compute` endpoint configured through
   `KUBESWIFT_SPIN_RUNTIME_CONFIG_B64` work

@@ -121,8 +121,10 @@ ok "pushed example artifacts"
 # 4. hello-http, started as root like the KubeSwift guest agent does.
 run_sandbox kss-test-hello 3201 "localhost:$REG_PORT/hello-http:test"
 [[ "$(curl -fsS http://127.0.0.1:3201/hello)" == "Hello from Spin on KubeSwift" ]] && ok "hello-http responds" || fail "hello-http response"
-uids="$(docker top kss-test-hello -o uid,pid | tail -n +2 | awk '{print $1}' | sort -u | tr '\n' ' ')"
-[[ "$uids" == "65532 " ]] && ok "spin runs as uid 65532 after dropping root" || fail "processes run as uids [$uids]"
+ids="$(docker top kss-test-hello -o uid,gid,pid | tail -n +2 | awk '{print $1":"$2}' | sort -u | tr '\n' ' ')"
+[[ "$ids" == "65532:65532 " ]] && ok "spin runs as uid and gid 65532 after dropping root" || fail "processes run as uid:gid [$ids]"
+nnp="$(docker top kss-test-hello -o pid | tail -n +2 | while read -r pid; do sed -n 's/^NoNewPrivs:[[:space:]]*//p' "/proc/$pid/status"; done | sort -u | tr '\n' ' ')"
+[[ "$nnp" == "1 " ]] && ok "spin runs with no_new_privs" || fail "NoNewPrivs values [$nnp]"
 start=$(date +%s%N)
 docker stop -t 10 kss-test-hello >/dev/null
 elapsed_ms=$(( ($(date +%s%N) - start) / 1000000 ))
@@ -278,6 +280,19 @@ if docker run --rm --user 0 --entrypoint /usr/local/bin/kubeswift-spin-entrypoin
   fail "entrypoint accepted runtime config without the flag"
 elif grep -q "runtime-config-file" "$TMP/out"; then
   ok "entrypoint rejects a runtime config without the flag"
+else
+  fail "unexpected entrypoint error: $(cat "$TMP/out")"
+fi
+
+# 10b. Started as another user (an image or securityContext that is not
+# root), the entrypoint refuses Secret files, which KubeSwift gives to that
+# user, instead of running Spin as their owner.
+if docker run --rm --user 65532:65532 --entrypoint /usr/local/bin/kubeswift-spin-entrypoint \
+  -e KUBESWIFT_SPIN_REGISTRY_AUTH_FILES=/run/kubeswift-spin/registry-auth/0.json "$IMAGE" \
+  up --from=localhost/x:1 >"$TMP/out" 2>&1; then
+  fail "entrypoint ran Spin with Secret files as a non-root user"
+elif grep -q "KUBESWIFT_SPIN_REGISTRY_AUTH_FILES set but the entrypoint started as UID 65532" "$TMP/out"; then
+  ok "entrypoint refuses Secret files when it does not start as root"
 else
   fail "unexpected entrypoint error: $(cat "$TMP/out")"
 fi
