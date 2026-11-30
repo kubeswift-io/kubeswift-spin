@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"unicode/utf8"
 
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -61,7 +62,20 @@ func Truncate(s string, n int) string {
 		return s
 	}
 	const mark = " ... (truncated)"
-	return s[:n-len(mark)] + mark
+	return cutRunes(s, n-len(mark)) + mark
+}
+
+// cutRunes returns at most the first n bytes of s, ending on a rune
+// boundary. A rune cut in half would be stored as U+FFFD and differ from
+// the next computation, so the status would be patched on every reconcile.
+func cutRunes(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return s[:n]
 }
 
 // Instance is the status view of one replica.
@@ -74,7 +88,9 @@ type Instance struct {
 	// Materializing is true while KubeSwift builds the rootfs.
 	Materializing bool
 	// WaitingReason is the SwiftSandbox Resolved=False reason, such as
-	// KernelNotFound, while the sandbox cannot start.
+	// KernelNotFound, while the sandbox cannot start; or "Pending" with the
+	// Pending phase's message when no condition says why, such as a launcher
+	// pod no node can take.
 	WaitingReason  string
 	WaitingMessage string
 }
@@ -265,7 +281,7 @@ func isRuntimeImageFailure(reason string) bool {
 func detail(reason, msg string) string {
 	msg = strings.TrimSpace(msg)
 	if len(msg) > maxDetail {
-		msg = msg[:maxDetail] + "..."
+		msg = cutRunes(msg, maxDetail) + "..."
 	}
 	switch {
 	case reason != "" && msg != "":

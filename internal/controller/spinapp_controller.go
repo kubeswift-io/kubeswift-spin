@@ -783,6 +783,11 @@ func Classify(appName string, sb *sandboxv1alpha1.SwiftSandbox) status.Instance 
 	if inst.Health == rollout.Pending {
 		if c := apimeta.FindStatusCondition(sb.Status.Conditions, sandboxv1alpha1.SwiftSandboxConditionResolved); c != nil && c.Status == metav1.ConditionFalse {
 			inst.WaitingReason, inst.WaitingMessage = c.Reason, c.Message
+		} else if sb.Status.Phase == sandboxv1alpha1.SwiftSandboxPending && sb.Status.Message != "" {
+			// KubeSwift reports a launcher no node can take ("waiting for a
+			// node: ...") only in the Pending phase's message and an Event,
+			// with no condition.
+			inst.WaitingReason, inst.WaitingMessage = string(sandboxv1alpha1.SwiftSandboxPending), sb.Status.Message
 		}
 	}
 	return inst

@@ -92,9 +92,13 @@ The `Progressing` message carries KubeSwift's reason:
 - `LauncherPodConflict` (KubeSwift v0.16.3): a pod with the sandbox's name
   that is not terminating belongs to something else. KubeSwift does not
   adopt it; delete that pod, or re-create the SpinApp under another name.
-- No reason, pod unschedulable: no node is labelled
-  `kubeswift.io/kernel-node=true`, or the executor's node selector matches
-  none. Check the launcher pod, which has the sandbox's name:
+- `Pending: waiting for a node: ...` (KubeSwift v0.25.0 and later), or no
+  reason on earlier versions: the launcher pod is unschedulable. The
+  message carries the scheduler's reason, truncated to 200 characters. No
+  node is labelled `kubeswift.io/kernel-node=true`, the executor's node
+  selector matches none, or no node has room for the guest's memory and
+  CPU, which the launcher requests from KubeSwift v0.25.0. Check the
+  launcher pod, which has the sandbox's name:
 
 ```bash
 kubectl -n <namespace> describe pod <app>-0
