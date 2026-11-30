@@ -294,8 +294,9 @@ is created; otherwise it starts from the registry.
   measured from KubeSwift's `WorkloadReady` condition, one-second
   resolution), against 1 to 2 seconds for the checked-out replicas.
 - A pool with `minWarm: 0` gets no local application: KubeSwift prepares a
-  placement only on nodes that run one of the pool's pods, so the
-  placement stays `NoTargetNodes` and its SpinApps report `Placing`
+  placement only on nodes that run one of the pool's slots, warm or
+  claimed, and such a pool has none, so the placement stays
+  `NoTargetNodes` and its SpinApps report `Placing`
   ([upstream/kubeswift-placement-target-nodes.md](upstream/kubeswift-placement-target-nodes.md)).
 - The local path starts Spin's hidden `spin trigger http` subcommand, which
   has no documented stability. kubeswift-spin pins the exact Spin build the

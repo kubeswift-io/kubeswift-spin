@@ -419,10 +419,12 @@ wanted between runs; for C and D it kept the compiled cache placed.
 - C: registry with the compiled cache (`PERF_COMPILED_CACHE=1`); all 30
   mounted the cache;
 - D: local application and compiled cache; 29 of 30 replicas mounted both.
-  For the other, the placement reported `NoTargetNodes` for a moment
-  (KubeSwift counts the nodes that run a pool pod, and the one-slot pool
-  had none between a checkout and its refill), so the controller gave that
-  replica no application and it started from the registry with the cache.
+  For the other, the placement reported `NoTargetNodes` for a moment, so
+  the controller gave that replica no application and it started from the
+  registry with the cache. KubeSwift reports `NoTargetNodes` while no slot
+  of the pool runs on any node; this case has not been rerun on KubeSwift
+  v0.21.2, which keeps prepared nodes `Prepared` across checkouts
+  ([upstream/kubeswift-placement-target-nodes.md](upstream/kubeswift-placement-target-nodes.md)).
 
 | Milliseconds, p50 / p95 | A | B | C | D |
 |---|---:|---:|---:|---:|
