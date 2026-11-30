@@ -735,13 +735,15 @@ to create sandboxes for an incompatible or missing pool (`Progressing=False`,
 reason `WarmPoolIncompatible`, with the mismatching fields in the message).
 An unset kernel profile is compared as `sandbox`, KubeSwift's default, and an
 egress Service without a namespace is compared in the namespace of the
-object that declares it. The node selector matches when every label the
-sandbox requires is one the pool requires too; a pool that requires more
-labels is compatible. A pool whose slots hold a GPU or a model artifact,
-or run with `nestedVirtualization: Enabled` (KubeSwift v0.25.0 and later),
-is refused, because a Spin sandbox uses none of them. A pool in network
-mode `proxied` or `brokered`, which an egress proxy, egress credentials
-and a SPIFFE identity require, differs in network mode. KubeSwift v0.16.0 also compares the full slot shape
+object that declares it. An egress CIDR is compared in canonical form
+(`10.0.0.5/24` is `10.0.0.0/24`). The node selector matches when every
+label the sandbox requires is one the pool requires too; a pool that
+requires more labels is compatible. A pool whose slots hold a GPU or a
+model artifact, run with `nestedVirtualization: Enabled` (KubeSwift v0.25.0
+and later) or get a SPIFFE identity (v0.26.0 and later) is refused,
+because a Spin sandbox uses none of them. A pool in network mode `proxied`
+or `brokered`, which an egress proxy and egress credentials require,
+differs in network mode. KubeSwift v0.16.0 also compares the full slot shape
 at checkout and boots cold on a mismatch; KubeSwift v0.15.1 compared only
 image, network mode and verify key.
 

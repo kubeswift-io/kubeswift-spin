@@ -33,13 +33,19 @@ kubeswift-spin keeps its own check, so an incompatible pool is reported as
 
 ## Update (KubeSwift v0.25.0 to v0.30.0, 2026-11-30)
 
-The decision stands, and the check follows KubeSwift's checkout in two
-places. KubeSwift v0.25.0 added `nestedVirtualization` to pools and boots
-a claiming sandbox cold unless it resolves to the pool's value; a pool set
-to `Enabled` is now refused, like a GPU or model pool. The node selector
-is compared as KubeSwift compares it: every label the sandbox requires
-must be one the pool requires. The exact comparison used before refused a
-pool that requires more labels, which KubeSwift accepts, and no replica
-was created. The egress proxy, egress credentials and SPIFFE identity that
-KubeSwift compares need network mode `proxied` or `brokered`, so the
-network mode comparison already covers them.
+The decision stands, and the check follows KubeSwift's checkout in more
+places. KubeSwift v0.25.0 added `nestedVirtualization` and v0.26.0
+`identity.spiffe` to pools, and boots a claiming sandbox cold unless it
+asks for the same; a pool with either set to `Enabled` is now refused,
+like a GPU or model pool. KubeSwift needs network mode `proxied` or
+`brokered` for an identity, but checks that for pools only in the pool
+controller, so a `restricted` pool with an identity is admitted. The egress
+proxy and egress credentials apply only in those modes, so the network
+mode comparison covers them.
+
+The node selector is compared as KubeSwift compares it: every label the
+sandbox requires must be one the pool requires. The exact comparison used
+before refused a pool that requires more labels, which KubeSwift accepts,
+and no replica was created. Such a pool narrows where warm replicas run;
+a replica that boots cold uses the executor's selector. Egress CIDRs are
+compared in canonical form, as KubeSwift compares them.

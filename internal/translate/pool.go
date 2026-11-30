@@ -3,6 +3,7 @@ package translate
 import (
 	"encoding/json"
 	"fmt"
+	"net"
 	"sort"
 	"strings"
 
@@ -74,6 +75,12 @@ func PoolMismatches(spec *sandboxv1alpha1.SwiftSandboxSpec, namespace string, po
 	// pool's value, and a Spin sandbox leaves it unset (Disabled).
 	if ps.NestedVirtualization == sandboxv1alpha1.NestedVirtualizationEnabled {
 		out = append(out, "nestedVirtualization: pool slots run with nested virtualization Enabled, which a Spin sandbox does not use")
+	}
+	// Likewise for a SPIFFE identity. KubeSwift needs network mode proxied or
+	// brokered for it, but checks that for pools only in the pool controller,
+	// so a restricted pool with an identity is admitted.
+	if ps.Identity != nil && ps.Identity.SPIFFE == sandboxv1alpha1.SandboxIdentitySPIFFEEnabled {
+		out = append(out, "identity: pool slots get a SPIFFE identity, which a Spin sandbox does not use")
 	}
 	return out
 }
@@ -167,7 +174,12 @@ func egressKey(e *sandboxv1alpha1.SandboxEgress, namespace string) string {
 			ports = append(ports, fmt.Sprintf("%d/%s", p.Port, proto))
 		}
 		sort.Strings(ports)
+		// As KubeSwift compares it: in canonical form (10.0.0.5/24 is
+		// 10.0.0.0/24).
 		dest := "cidr " + r.CIDR
+		if _, n, err := net.ParseCIDR(r.CIDR); err == nil {
+			dest = "cidr " + n.String()
+		}
 		if r.Service != nil {
 			ns := r.Service.Namespace
 			if ns == "" {

@@ -366,9 +366,11 @@ type SwiftSandboxPoolSpec struct {
 	NodeSelector       map[string]string            `json:"nodeSelector,omitempty"`
 	GPUProfileRef      *corev1.LocalObjectReference `json:"gpuProfileRef,omitempty"`
 	Model              *SandboxModel                `json:"model,omitempty"`
-	// NestedVirtualization (KubeSwift v0.25.0 and later) is read only to
-	// refuse a pool whose slots a Spin sandbox cannot claim.
+	// NestedVirtualization (KubeSwift v0.25.0 and later) and Identity
+	// (v0.26.0 and later) are read only to refuse a pool whose slots a Spin
+	// sandbox cannot claim.
 	NestedVirtualization NestedVirtualization `json:"nestedVirtualization,omitempty"`
+	Identity             *SandboxIdentity     `json:"identity,omitempty"`
 }
 
 // NestedVirtualization exposes the host CPU's virtualization extensions to
@@ -377,6 +379,17 @@ type NestedVirtualization string
 
 // NestedVirtualizationEnabled is the only value that turns it on.
 const NestedVirtualizationEnabled NestedVirtualization = "Enabled"
+
+// SandboxIdentitySPIFFE turns the SPIFFE workload identity on or off.
+type SandboxIdentitySPIFFE string
+
+// SandboxIdentitySPIFFEEnabled gives each slot a SPIFFE ID.
+const SandboxIdentitySPIFFEEnabled SandboxIdentitySPIFFE = "Enabled"
+
+// SandboxIdentity is the workload identity of a pool's sandboxes.
+type SandboxIdentity struct {
+	SPIFFE SandboxIdentitySPIFFE `json:"spiffe,omitempty"`
+}
 
 // SwiftSandboxPool is a KubeSwift warm pool of pre-booted sandboxes.
 //
