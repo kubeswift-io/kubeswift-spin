@@ -3,7 +3,6 @@ package translate
 import (
 	"encoding/json"
 	"fmt"
-	"maps"
 	"sort"
 	"strings"
 
@@ -47,8 +46,11 @@ func PoolMismatches(spec *sandboxv1alpha1.SwiftSandboxSpec, namespace string, po
 	if secretName(ps.VerifyKeySecretRef) != secretName(spec.VerifyKeySecretRef) {
 		add("verifyKeySecretRef", secretName(spec.VerifyKeySecretRef), secretName(ps.VerifyKeySecretRef))
 	}
-	if !maps.Equal(ps.NodeSelector, spec.NodeSelector) {
-		add("nodeSelector", fmt.Sprint(spec.NodeSelector), fmt.Sprint(ps.NodeSelector))
+	// As KubeSwift compares it: every label the sandbox requires must be one
+	// the pool requires too, so every slot's node satisfies it. A pool that
+	// requires more labels is compatible.
+	if missing := unmetSelector(ps.NodeSelector, spec.NodeSelector); len(missing) > 0 {
+		out = append(out, fmt.Sprintf("nodeSelector: the pool does not require %s", strings.Join(missing, ", ")))
 	}
 	// KubeSwift v0.16.0 compares exposed ports, the egress allowlist and the
 	// ingress peers at checkout too: a slot booted without them cannot be
@@ -68,7 +70,25 @@ func PoolMismatches(spec *sandboxv1alpha1.SwiftSandboxSpec, namespace string, po
 	if ps.Model != nil {
 		out = append(out, "model: pool slots mount a model artifact, which a Spin sandbox does not use")
 	}
+	// KubeSwift boots a claiming sandbox cold unless it resolves to the
+	// pool's value, and a Spin sandbox leaves it unset (Disabled).
+	if ps.NestedVirtualization == sandboxv1alpha1.NestedVirtualizationEnabled {
+		out = append(out, "nestedVirtualization: pool slots run with nested virtualization Enabled, which a Spin sandbox does not use")
+	}
 	return out
+}
+
+// unmetSelector returns the sandbox's node labels the pool does not require,
+// sorted, as key=value.
+func unmetSelector(pool, sandbox map[string]string) []string {
+	var missing []string
+	for k, v := range sandbox {
+		if pv, ok := pool[k]; !ok || pv != v {
+			missing = append(missing, k+"="+v)
+		}
+	}
+	sort.Strings(missing)
+	return missing
 }
 
 func orDefaultCPU(c int32) int32 {

@@ -366,7 +366,17 @@ type SwiftSandboxPoolSpec struct {
 	NodeSelector       map[string]string            `json:"nodeSelector,omitempty"`
 	GPUProfileRef      *corev1.LocalObjectReference `json:"gpuProfileRef,omitempty"`
 	Model              *SandboxModel                `json:"model,omitempty"`
+	// NestedVirtualization (KubeSwift v0.25.0 and later) is read only to
+	// refuse a pool whose slots a Spin sandbox cannot claim.
+	NestedVirtualization NestedVirtualization `json:"nestedVirtualization,omitempty"`
 }
+
+// NestedVirtualization exposes the host CPU's virtualization extensions to
+// the guest. Unset is Disabled.
+type NestedVirtualization string
+
+// NestedVirtualizationEnabled is the only value that turns it on.
+const NestedVirtualizationEnabled NestedVirtualization = "Enabled"
 
 // SwiftSandboxPool is a KubeSwift warm pool of pre-booted sandboxes.
 //

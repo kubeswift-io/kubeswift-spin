@@ -11,6 +11,15 @@ running replicas on upgrade) say so under "Upgrade notes".
 
 ### Fixed
 
+- A warm pool whose `nodeSelector` requires more labels than the SpinApp's
+  executor profile is no longer refused with `WarmPoolIncompatible`, which
+  left the SpinApp with no replicas. The node selector is now compared as
+  KubeSwift compares it at checkout: every label the sandbox requires must
+  be one the pool requires.
+- A warm pool with `nestedVirtualization: Enabled` (KubeSwift v0.25.0 and
+  later) is refused with `WarmPoolIncompatible`. KubeSwift boots a Spin
+  sandbox cold from such a pool, so its replicas started without a warm
+  slot and nothing said why.
 - The cache signer no longer refuses every compiler sandbox on KubeSwift
   v0.28.0 and later. KubeSwift stores `spec.operatingMode: Running` on
   every SwiftSandbox since v0.28.0, and the signer refused it because a
