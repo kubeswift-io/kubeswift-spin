@@ -27,7 +27,12 @@ running replicas on upgrade) say so under "Upgrade notes".
   credentials and Secret-backed runtime configuration meant only for the
   entrypoint. The entrypoint now starts as root on every kernel and drops
   to UID 65532 before it runs Spin, as on older kernels, where KubeSwift
-  still records an `ImageUserIgnored` Warning Event.
+  still records an `ImageUserIgnored` Warning Event. Validated with the
+  KVM e2e on KubeSwift v0.30.0 with `kernels/sandbox:6.6.25`.
+- The KVM e2e's warm-pool phase passes the base executor's
+  `spin.kubeswift.io/runtime-image` annotation to the executor it creates,
+  so it no longer fails with `WarmPoolIncompatible` when the runtime image
+  is set on the executor.
 
 ### Security
 
@@ -48,7 +53,6 @@ running replicas on upgrade) say so under "Upgrade notes".
 
 - The default runtime image changes (`spin-4.2.5-r2`), so upgrading
   replaces each replica that uses it once.
-
 - A compile that is running while KubeSwift is upgraded from v0.27 or
   earlier to v0.28.0 or later fails the signer's check once
   (`CompilerCheckFailed`): the API server adds `operatingMode` to the

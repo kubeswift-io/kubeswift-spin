@@ -452,6 +452,9 @@ fi
 
 if want 4; then
   log "phase 4: warm pool checkout"
+  # The warm executor uses the base executor's runtime image, so the pool
+  # image matches what the controller expects for its SpinApps.
+  base_rt="$(jp "spinappexecutor/$EXECUTOR" '{.metadata.annotations.spin\.kubeswift\.io/runtime-image}')"
   cat <<YAML | $K apply -f - >/dev/null
 apiVersion: sandbox.kubeswift.io/v1alpha1
 kind: SwiftSandboxPool
@@ -473,6 +476,7 @@ metadata:
   labels: {spin.kubeswift.io/managed-by: kubeswift-spin}
   annotations:
     spin.kubeswift.io/sandbox-pool: spin-e2e-warm
+${base_rt:+    spin.kubeswift.io/runtime-image: "$base_rt"}
 spec:
   createDeployment: false
 YAML

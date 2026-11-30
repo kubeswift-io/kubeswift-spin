@@ -11,6 +11,7 @@ that ran; nothing else is implied.
 | Spin | v4.2.5 | runtime image (`make runtime-test`), examples (`make example-test`); the v0.3.0-rc1 release artifacts: every KVM e2e phase, the compiled-cache e2e and the local-application e2e (see [Validation of v0.3.0-rc1](#validation-of-v030-rc1)) |
 | spin-sdk (Rust, examples) | 7.0.0 | examples built with Rust 1.97.1 |
 | Spin Operator | v0.6.1 | Go API and CRDs in envtest; operator installed in the kind integration test (`WITH_SPIN_OPERATOR=1`) and on the KVM e2e cluster |
+| KubeSwift | v0.30.0 | on the lab cluster with SwiftKernel `kernels/sandbox:6.6.25` and the kubeswift-spin v0.3.1 chart: the KVM e2e, phases 1 to 5 and 7 to 9, with the v0.3.1 runtime image and with the `spin-4.2.5-r2` runtime image (see [KubeSwift v0.30.0](#kubeswift-v0300)). No CRD changed from v0.29.0 |
 | KubeSwift | v0.29.0 | with the kubeswift-spin v0.3.1 release artifacts on the lab cluster and SwiftKernel `kernels/sandbox:6.6.16`: the KVM e2e, phases 1 to 5 and 7 to 9 (see [KubeSwift v0.29.0](#kubeswift-v0290)); after v0.3.1, contract test of `internal/sandboxapi` against the v0.29.0 Go types and CRDs, and v0.29.0 sandbox and placement CRDs in envtest. Compiled caches in v0.3.1 and earlier fail on KubeSwift v0.28.0 or later |
 | KubeSwift | v0.21.2 | with the kubeswift-spin v0.3.1 release artifacts on the lab cluster: the KVM e2e (all phases but 6) and the placement lifecycle: published v0.3.0 leaving an application placement behind, the upgrade removing it, enabling, restarting, disabling and re-enabling local applications, SpinApp deletion and re-creation, and a pool deleted and recreated (see [Validation of v0.3.1](#validation-of-v031)) |
 | KubeSwift | v0.20.0 | with the kubeswift-spin v0.3.0-rc1 release artifacts on the lab cluster: every KVM e2e phase including the private registry, the compiled-cache e2e and the local-application e2e against a registry behind a private CA, with the node artifact cache bounded and SwiftKernel `kernels/sandbox:6.6.18` (see [Validation of v0.3.0-rc1](#validation-of-v030-rc1)); the local application benchmark with a development build |
@@ -173,6 +174,33 @@ old replica's deletion; "withdrawn" is its endpoint turning not ready.
   without a readiness check and 3.38 and 3.40 seconds with the example's
   check (client side, including the apply).
 
+### KubeSwift v0.30.0
+
+Environment: the lab cluster with the KubeSwift v0.30.0 release images
+(Cloud Hypervisor v55.0), SwiftKernel `kernels/sandbox:6.6.25` and Spin
+Operator v0.6.1, running the published kubeswift-spin v0.3.1 chart with
+compiled caches and local applications disabled, and the v0.3.1 example
+artifacts. Each run used `E2E_WARM_POOL=1`; phase 6 (private registry) was
+not run.
+
+- With the v0.3.1 runtime image (`USER 65532`), the KVM e2e passed phases
+  1 to 5 and 7 to 9 (64 checks), and KubeSwift recorded no
+  `ImageUserIgnored` Event. The workload started as UID 65532. The e2e
+  does not check which user the entrypoint starts as, so it does not
+  detect that the Secret files are readable by Spin on this kernel.
+- With a runtime image built from the `spin-4.2.5-r2` source (`USER 0:0`),
+  set on the executor with `spin.kubeswift.io/runtime-image` and served
+  from the lab registry, the KVM e2e passed the same phases (64 checks),
+  with no `ImageUserIgnored` Event. That the entrypoint starts as root and
+  runs Spin as UID 65532 is checked by `make runtime-test`, not on the
+  lab.
+- The first run with that image failed phase 4: the warm-pool executor the
+  e2e creates did not take the base executor's runtime image, so its
+  SpinApp and its pool disagreed (`WarmPoolIncompatible`). The e2e now
+  copies the annotation.
+- KubeSwift v0.30.0 changed no CRD, so the contract test and envtest still
+  use the v0.29.0 Go types and CRDs.
+
 ### KubeSwift v0.29.0
 
 Environment: the lab cluster of [Validation of v0.3.0](#validation-of-v030)
@@ -195,9 +223,9 @@ disabled.
 - KubeSwift v0.25.0 and later run a sandbox workload as its image's
   `USER` once the SwiftKernel is `kernels/sandbox:6.6.22` or later. The
   runtime image of v0.3.1 sets `USER 65532`, so on such a kernel the
-  entrypoint starts without root and compile mode fails. Not tested on the
-  lab, whose kernel is 6.6.16: sandboxes there run as root and get an
-  `ImageUserIgnored` Warning Event.
+  entrypoint starts without root and compile mode fails. On kernel 6.6.16
+  sandboxes run as root and get an `ImageUserIgnored` Warning Event. See
+  [KubeSwift v0.30.0](#kubeswift-v0300) for a newer kernel.
 
 ### Validation of v0.3.1
 
