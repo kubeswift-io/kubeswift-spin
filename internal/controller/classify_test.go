@@ -15,6 +15,9 @@ func TestClassifyWaiting(t *testing.T) {
 		Type: sandboxv1alpha1.SwiftSandboxConditionResolved, Status: metav1.ConditionFalse,
 		Reason: "KernelNotFound", Message: "no SwiftKernel named sandbox",
 	}
+	resolvedTrue := metav1.Condition{
+		Type: sandboxv1alpha1.SwiftSandboxConditionResolved, Status: metav1.ConditionTrue, Reason: "Resolved",
+	}
 	const unschedulable = "waiting for a node: 0/2 nodes are available: 2 Insufficient memory."
 	cases := []struct {
 		name        string
@@ -28,6 +31,8 @@ func TestClassifyWaiting(t *testing.T) {
 		{name: "pending without a message", phase: sandboxv1alpha1.SwiftSandboxPending},
 		{name: "unschedulable launcher", phase: sandboxv1alpha1.SwiftSandboxPending, message: unschedulable,
 			wantReason: "Pending", wantMessage: unschedulable},
+		{name: "unschedulable launcher after resolving", phase: sandboxv1alpha1.SwiftSandboxPending, message: unschedulable,
+			conditions: []metav1.Condition{resolvedTrue}, wantReason: "Pending", wantMessage: unschedulable},
 		{name: "unresolved reference wins", phase: sandboxv1alpha1.SwiftSandboxPending, message: "no SwiftKernel named sandbox",
 			conditions: []metav1.Condition{resolvedFalse}, wantReason: "KernelNotFound", wantMessage: "no SwiftKernel named sandbox"},
 		{name: "materializing", phase: sandboxv1alpha1.SwiftSandboxMaterializing, message: "materializing rootfs"},

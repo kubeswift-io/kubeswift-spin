@@ -29,6 +29,12 @@ running replicas on upgrade) say so under "Upgrade notes".
   for a node: ..." with the scheduler's reason. KubeSwift v0.25.0 and later
   report this only in the sandbox's `status.message` and an Event, with no
   condition, so the SpinApp showed only how many sandboxes were running.
+  When the waiting replica is the surge replica of a rolling update, the
+  `Progressing` reason is `SandboxCreating` with that message instead of
+  `RollingUpdate`, as for any other waiting replica.
+- Condition messages are truncated on a UTF-8 character boundary, so a
+  truncated non-ASCII message no longer makes the controller patch the
+  SpinApp status on every reconcile.
 - The cache signer no longer refuses every compiler sandbox on KubeSwift
   v0.28.0 and later. KubeSwift stores `spec.operatingMode: Running` on
   every SwiftSandbox since v0.28.0, and the signer refused it because a

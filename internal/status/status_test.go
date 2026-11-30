@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
@@ -62,6 +63,8 @@ func TestProgressingReasons(t *testing.T) {
 	mat.Materializing = true
 	waiting := si(0, "r1", rollout.Pending)
 	waiting.WaitingReason, waiting.WaitingMessage = "KernelNotFound", "no SwiftKernel named sandbox"
+	unschedulable := si(0, "r1", rollout.Pending)
+	unschedulable.WaitingReason, unschedulable.WaitingMessage = "Pending", "waiting for a node: 0/2 nodes are available: 2 Insufficient memory."
 	failedImg := si(0, "r1", rollout.Terminal)
 	failedImg.FailureReason, failedImg.FailureMessage = "RootfsMaterializeFailed", "pull failed"
 	failedApp := si(0, "r1", rollout.Terminal)
@@ -78,6 +81,7 @@ func TestProgressingReasons(t *testing.T) {
 		{"pending", Input{Replicas: 1, Revision: "r1", Instances: []Instance{si(0, "r1", rollout.Pending)}}, metav1.ConditionTrue, ReasonSandboxCreating, ""},
 		{"materializing", Input{Replicas: 1, Revision: "r1", Instances: []Instance{mat}}, metav1.ConditionTrue, ReasonSandboxMaterializing, "materializing"},
 		{"waiting on kernel", Input{Replicas: 1, Revision: "r1", Instances: []Instance{waiting}}, metav1.ConditionTrue, ReasonSandboxCreating, "KernelNotFound"},
+		{"waiting for a node", Input{Replicas: 1, Revision: "r1", Instances: []Instance{unschedulable}}, metav1.ConditionTrue, ReasonSandboxCreating, "sandbox app-0 is waiting: Pending: waiting for a node: 0/2 nodes"},
 		{"rolling", Input{Replicas: 2, Revision: "r2", Instances: []Instance{si(0, "r1", rollout.Running), si(1, "r2", rollout.Running)}}, metav1.ConditionTrue, ReasonRollingUpdate, "1 of 2 updated"},
 		{"runtime image failure", Input{Replicas: 1, Revision: "r1", Instances: []Instance{failedImg}, RetryIn: "20s"}, metav1.ConditionFalse, ReasonRuntimeImageUnavailable, "replacing in 20s"},
 		{"workload failure", Input{Replicas: 1, Revision: "r1", Instances: []Instance{failedApp}}, metav1.ConditionFalse, ReasonSandboxFailed, "sandbox logs app-0"},
@@ -188,6 +192,34 @@ func TestFailedSurgeIsReported(t *testing.T) {
 	}
 	if r.ReadyReplicas != 1 || r.Available.Status != metav1.ConditionTrue {
 		t.Fatalf("old replica not counted: ready %d available %+v", r.ReadyReplicas, r.Available)
+	}
+}
+
+// A surge replica that waits, for example for a node, explains a stuck
+// rolling update: its wait is reported before the rollout progress.
+func TestWaitingSurgeIsReported(t *testing.T) {
+	w := surgeSI(2, "r2", rollout.Pending)
+	w.WaitingReason, w.WaitingMessage = "Pending", "waiting for a node: 0/2 nodes are available: 2 Insufficient memory."
+	r := Compute(Input{Namespace: "apps", Replicas: 2, Revision: "r2", Exposure: Exposure{Detected: true},
+		Instances: []Instance{si(0, "r1", rollout.Ready), si(1, "r1", rollout.Ready), w}})
+	if r.Progressing.Reason != ReasonSandboxCreating || !strings.Contains(r.Progressing.Message, "sandbox app-2 is waiting: Pending: waiting for a node") {
+		t.Fatalf("progressing %+v", r.Progressing)
+	}
+	if r.Available.Status != metav1.ConditionTrue {
+		t.Fatalf("available %+v", r.Available)
+	}
+}
+
+// Truncation never splits a multi-byte rune, which would be stored as
+// U+FFFD and patched again on every reconcile.
+func TestTruncationKeepsRunesWhole(t *testing.T) {
+	msg := strings.Repeat("x", maxDetail-1) + "\u00e9" + strings.Repeat("y", 10)
+	if got := detail("Pending", msg); !utf8.ValidString(got) || !strings.HasSuffix(got, "x...") {
+		t.Fatalf("detail cut a rune: %q", got[len(got)-8:])
+	}
+	long := strings.Repeat("x", 99) + "\u00e9" + strings.Repeat("y", 50)
+	if got := Truncate(long, 100+len(" ... (truncated)")); !utf8.ValidString(got) {
+		t.Fatalf("Truncate cut a rune: %q", got)
 	}
 }
 
