@@ -147,10 +147,20 @@ var compilerSpecFields = map[string]bool{
 	"network": true, "rootfsMode": true, "kernelProfileRef": true, "nodeSelector": true, "outputs": true,
 }
 
+// compilerDefaultedFields are spec fields that KubeSwift's CRD gives every
+// stored sandbox a default for, with the only value a compiler may have.
+// KubeSwift v0.28.0 and later store spec.operatingMode Running; Suspended
+// would stop the compiler, and KubeSwift refuses it for a sandbox with
+// outputs anyway.
+var compilerDefaultedFields = map[string]any{
+	"operatingMode": "Running",
+}
+
 // SpecHash is the SHA-256 of a sandbox's spec as the API server stores it,
-// every field included except ttl (the one field KubeSwift lets change).
-// The cache manager records it right after creating the compiler; the signer
-// compares the sandbox it checks with it.
+// every field included except ttl. KubeSwift lets ttl and, from v0.28.0,
+// operatingMode change; operatingMode stays in the hash, so changing it
+// fails the check. The cache manager records the hash right after creating
+// the compiler; the signer compares the sandbox it checks with it.
 func SpecHash(sb *unstructured.Unstructured) (string, error) {
 	spec, ok, err := unstructured.NestedMap(sb.Object, "spec")
 	if err != nil || !ok {
@@ -173,9 +183,10 @@ var (
 // CheckCompiler is the signer's check of a record's compiler sandbox, read
 // as stored. It relies only on what neither a tenant nor a compromised cache
 // manager can change after the fact: the UID recorded from the create
-// response, the spec (immutable while the sandbox is not being deleted) and
-// its recorded hash, and an independent check of every spec field. Labels
-// and status are not evidence.
+// response, the spec (immutable except ttl and operatingMode while the
+// sandbox is not being deleted, and KubeSwift refuses to suspend a sandbox
+// with outputs) and its recorded hash, and an independent check of every
+// spec field. Labels and status are not evidence.
 func CheckCompiler(rec *cachev1alpha1.SpinCompiledCache, obj *unstructured.Unstructured, runtimes []string) error {
 	c := rec.Status.Compile
 	switch {
@@ -196,7 +207,10 @@ func CheckCompiler(rec *cachev1alpha1.SpinCompiledCache, obj *unstructured.Unstr
 		return fmt.Errorf("compiler sandbox %s has another spec than the one the cache manager created", obj.GetName())
 	}
 	spec, _, _ := unstructured.NestedMap(obj.Object, "spec")
-	for k := range spec {
+	for k, v := range spec {
+		if d, ok := compilerDefaultedFields[k]; ok && v == d {
+			continue
+		}
 		if !compilerSpecFields[k] {
 			return fmt.Errorf("compiler sandbox %s sets spec.%s, which a compiler never has", obj.GetName(), k)
 		}

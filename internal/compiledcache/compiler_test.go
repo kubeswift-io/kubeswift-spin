@@ -194,6 +194,22 @@ func TestCheckCompiler(t *testing.T) {
 			t.Errorf("%s: accepted", name)
 		}
 	}
+	// KubeSwift v0.28.0 and later store spec.operatingMode Running on every
+	// sandbox; any other value is refused.
+	for mode, accept := range map[string]bool{"Running": true, "Suspended": false} {
+		r2, u := rec.DeepCopy(), toUnstructured(t, sb)
+		if err := unstructured.SetNestedField(u.Object, mode, "spec", "operatingMode"); err != nil {
+			t.Fatal(err)
+		}
+		h, err := SpecHash(u)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r2.Status.Compile.SpecHash = h
+		if err := CheckCompiler(r2, u, settings.Runtimes); (err == nil) != accept {
+			t.Errorf("operatingMode %s: accepted %v, want %v (%v)", mode, err == nil, accept, err)
+		}
+	}
 	if err := CheckCompiler(rec, toUnstructured(t, sb), []string{"ghcr.io/other/rt@" + digestA}); err == nil {
 		t.Error("a runtime that is no longer allowed was accepted")
 	}

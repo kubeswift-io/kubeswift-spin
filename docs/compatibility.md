@@ -11,6 +11,7 @@ that ran; nothing else is implied.
 | Spin | v4.2.5 | runtime image (`make runtime-test`), examples (`make example-test`); the v0.3.0-rc1 release artifacts: every KVM e2e phase, the compiled-cache e2e and the local-application e2e (see [Validation of v0.3.0-rc1](#validation-of-v030-rc1)) |
 | spin-sdk (Rust, examples) | 7.0.0 | examples built with Rust 1.97.1 |
 | Spin Operator | v0.6.1 | Go API and CRDs in envtest; operator installed in the kind integration test (`WITH_SPIN_OPERATOR=1`) and on the KVM e2e cluster |
+| KubeSwift | v0.29.0 | with the kubeswift-spin v0.3.1 release artifacts on the lab cluster and SwiftKernel `kernels/sandbox:6.6.16`: the KVM e2e, phases 1 to 5 and 7 to 9 (see [KubeSwift v0.29.0](#kubeswift-v0290)); after v0.3.1, contract test of `internal/sandboxapi` against the v0.29.0 Go types and CRDs, and v0.29.0 sandbox and placement CRDs in envtest. Compiled caches in v0.3.1 and earlier fail on KubeSwift v0.28.0 or later |
 | KubeSwift | v0.21.2 | with the kubeswift-spin v0.3.1 release artifacts on the lab cluster: the KVM e2e (all phases but 6) and the placement lifecycle: published v0.3.0 leaving an application placement behind, the upgrade removing it, enabling, restarting, disabling and re-enabling local applications, SpinApp deletion and re-creation, and a pool deleted and recreated (see [Validation of v0.3.1](#validation-of-v031)) |
 | KubeSwift | v0.20.0 | with the kubeswift-spin v0.3.0-rc1 release artifacts on the lab cluster: every KVM e2e phase including the private registry, the compiled-cache e2e and the local-application e2e against a registry behind a private CA, with the node artifact cache bounded and SwiftKernel `kernels/sandbox:6.6.18` (see [Validation of v0.3.0-rc1](#validation-of-v030-rc1)); the local application benchmark with a development build |
 | KubeSwift | v0.19.3 | contract test of `internal/sandboxapi` against the v0.19.3 Go types and CRDs; v0.19.3 sandbox and placement CRDs in envtest. The required version for compiled caches from kubeswift-spin v0.2.1. With kubeswift-spin v0.2.1-rc1 on the lab cluster: every KVM e2e phase including the private registry, the compiled-cache e2e against a registry behind a private CA, and the startup benchmark (see [Validation of v0.2.1-rc1](#validation-of-v021-rc1)) |
@@ -171,6 +172,32 @@ old replica's deletion; "withdrawn" is its endpoint turning not ready.
   occurred. SpinApp creation to `Available` was 1.88 and 1.98 seconds
   without a readiness check and 3.38 and 3.40 seconds with the example's
   check (client side, including the apply).
+
+### KubeSwift v0.29.0
+
+Environment: the lab cluster of [Validation of v0.3.0](#validation-of-v030)
+with the KubeSwift v0.29.0 release images, SwiftKernel
+`kernels/sandbox:6.6.16` and Spin Operator v0.6.1, running the published
+kubeswift-spin v0.3.1 chart with compiled caches and local applications
+disabled.
+
+- The controller detected every SwiftSandbox feature it uses (exposure,
+  Secrets, egress, readiness startup, termination, compiled caches).
+- The KVM e2e passed phases 1 to 5 and 7 to 9 (64 checks), including the
+  warm pool (`E2E_WARM_POOL=1`), with the v0.3.1 example artifacts. Phase
+  6 (private registry) was not run.
+- In envtest with the v0.29.0 CRDs, the compiled-cache signer of v0.3.1
+  refused the cache manager's compiler sandbox (`CompilerCheckFailed`):
+  KubeSwift v0.28.0 and later store `spec.operatingMode: Running` on every
+  sandbox, and the signer refused any spec field a compiler does not set.
+  The signer now accepts that field with the value `Running` only. The
+  compiled-cache e2e was not run on v0.29.0.
+- KubeSwift v0.25.0 and later run a sandbox workload as its image's
+  `USER` once the SwiftKernel is `kernels/sandbox:6.6.22` or later. The
+  runtime image of v0.3.1 sets `USER 65532`, so on such a kernel the
+  entrypoint starts without root and compile mode fails. Not tested on the
+  lab, whose kernel is 6.6.16: sandboxes there run as root and get an
+  `ImageUserIgnored` Warning Event.
 
 ### Validation of v0.3.1
 
