@@ -12,11 +12,3 @@
 id = "GO-2026-6225"
 ignoreUntil = 2027-01-31
 reason = "cache signer cosign: Azure ACR credential helper; the chart refuses AZURE_* variables and azurekms keys for the signer; no fix released"
-
-# signer/cosign: golang.org/x/crypto/openpgp is deprecated and unmaintained.
-# The cache signer signs with a cosign key or KMS key and never reads or
-# verifies OpenPGP data. No fixed version exists.
-[[IgnoredVulns]]
-id = "GO-2026-5932"
-ignoreUntil = 2027-01-31
-reason = "cache signer cosign: unmaintained openpgp package advisory; the signer never handles OpenPGP data; no fix released"
