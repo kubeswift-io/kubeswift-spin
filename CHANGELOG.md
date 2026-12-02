@@ -86,6 +86,16 @@ running replicas on upgrade) say so under "Upgrade notes".
 - Go 1.26.11 for the controller and runtime images, and the KubeSwift test
   dependency is v0.29.0, so the contract test and envtest use the v0.29.0
   Go types and CRDs.
+- The example applications build `spin-sdk` 7.0.0 with only the features
+  they use (`http`, `json`, `key-value`, `llm`, `variables`). The default
+  `pg` feature pulled in `chrono`, which is unmaintained
+  (RUSTSEC-2026-0543, informational) and failed every full OSV-Scanner
+  scan of `main`, and therefore the release gate. The Postgres crates
+  are no longer in the examples' lockfile.
+- The OSV-Scanner exception for GO-2026-5932 (`golang.org/x/crypto/openpgp`
+  through cosign) is removed: the cache signer's cosign module has used
+  `golang.org/x/crypto` v0.59.0, which the advisory lists as fixed, since
+  the dependency updates in this release.
 
 ### Upgrade notes
 
