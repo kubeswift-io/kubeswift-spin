@@ -1,0 +1,25 @@
+mode warm: 30 runs
+metric (ms)                      n      min      p50      p90      p95      max     mean   stdev
+sandbox_created                 30       21       30       50       51       53       33      10
+direct_http                     30     1451     1508     1585     1704     1766     1532      73
+service_http                    30     3299     3317     3323     3327     3330     3316       7
+available                       30     3104     3149     3169     3175     3211     3148      23
+pod_ready                       30     3118     3165     3189     3191     3218     3164      23
+endpointslice_ready             30     3120     3172     3200     3206     3231     3172      25
+slot_claim                      30       36       51       63       65       66       52       8
+create_to_claim                 30       60       86      104      111      116       85      14
+claim_to_dispatch               30      -27      -11       -4       -3       -2      -11       6
+claim_to_direct_http            30     1360     1426     1502     1632     1662     1447      73
+dispatch_to_direct_http         30     1375     1436     1509     1646     1679     1458      74
+sandbox_workload_ready          30     3070     3108     3120     3126     3148     3106      17
+direct_to_available             30     1375     1640     1691     1696     1717     1616      81
+available_to_pod_ready          30        0       16       23       24       25       16       6
+pod_ready_to_endpointslice      30        3        7       13       14       18        8       4
+endpointslice_to_service_http   30       98      142      181      184      191      144      23
+
+comparison with the baseline (flagged above +25% and +100 ms; only meaningful on comparable hardware, cluster and registry)
+mode   metric           old p50   new p50   change   old p95   new p95   change
+warm   direct_http         1518      1508      -1%      1682      1704      +1%
+warm   service_http        3303      3317      +0%      3319      3327      +0%
+warm   available           3143      3149      +0%      3185      3175      -0%
+warm   slot_claim            50        51      +3%        73        65     -11%

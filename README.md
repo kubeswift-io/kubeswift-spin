@@ -20,13 +20,19 @@ SpinKube is the better choice.
 
 ## Status
 
-The current release is v0.3.1, a patch release: disabling local
-applications or compiled caches now removes the SwiftArtifactPlacements of
-that feature, including those v0.3.0 left behind
-([CHANGELOG](CHANGELOG.md)). Its placement lifecycle was validated on the
-KVM lab described below with KubeSwift v0.21.2 (see
-[docs/compatibility.md](docs/compatibility.md#validation-of-v031)).
-v0.3.0 added optional local applications and moved to Spin v4.2.5. Its
+The current release is v0.3.2, a patch release for newer KubeSwift: the
+cache signer no longer refuses the compiler sandboxes of KubeSwift v0.28.0
+and later, and the runtime image starts as root on the SwiftKernels on
+which KubeSwift v0.25.0 and later run the image's user, so Spin can no
+longer read the original Secret files there
+([CHANGELOG](CHANGELOG.md)). Its release candidate passed the KVM
+end-to-end test (all phases but 6) and the startup benchmark on the KVM
+lab described below with KubeSwift v0.30.1 (see
+[docs/compatibility.md](docs/compatibility.md#validation-of-the-v032-release-candidate)).
+The signer change was tested only in envtest; compiled caches, local
+applications and the private registry were not run on KubeSwift v0.30.1.
+v0.3.1 removed the SwiftArtifactPlacements of a disabled feature. v0.3.0
+added optional local applications and moved to Spin v4.2.5. Its
 release candidate passed the whole end-to-end test suite, including the private registry
 phase, the compiled-cache and local-application end-to-end tests against a
 registry behind a private CA, and the startup benchmark on a KVM lab
@@ -128,7 +134,7 @@ kubectl create namespace demo
 ```
 
 ```bash
-helm install kubeswift-spin oci://ghcr.io/kubeswift-io/charts/kubeswift-spin --version 0.3.1 \
+helm install kubeswift-spin oci://ghcr.io/kubeswift-io/charts/kubeswift-spin --version 0.3.2 \
   --namespace kubeswift-spin-system --create-namespace \
   --set 'executors[0].name=kubeswift' --set 'executors[0].namespaces={demo}'
 ```
@@ -146,7 +152,7 @@ your values and takes everything else, including the image digests, from
 the new chart:
 
 ```bash
-helm upgrade kubeswift-spin oci://ghcr.io/kubeswift-io/charts/kubeswift-spin --version 0.3.1 \
+helm upgrade kubeswift-spin oci://ghcr.io/kubeswift-io/charts/kubeswift-spin --version 0.3.2 \
   --namespace kubeswift-spin-system --reset-then-reuse-values
 ```
 
@@ -163,7 +169,7 @@ helm get values kubeswift-spin --namespace kubeswift-spin-system --output yaml >
 ```
 
 ```bash
-helm upgrade kubeswift-spin oci://ghcr.io/kubeswift-io/charts/kubeswift-spin --version 0.3.1 \
+helm upgrade kubeswift-spin oci://ghcr.io/kubeswift-io/charts/kubeswift-spin --version 0.3.2 \
   --namespace kubeswift-spin-system --values kubeswift-spin-values.yaml
 ```
 
@@ -178,7 +184,7 @@ Building from source: [CONTRIBUTING.md](CONTRIBUTING.md#build-from-source).
 ## Quick start
 
 ```bash
-kubectl -n demo apply -f https://raw.githubusercontent.com/kubeswift-io/kubeswift-spin/v0.3.1/examples/hello-http/spinapp.yaml
+kubectl -n demo apply -f https://raw.githubusercontent.com/kubeswift-io/kubeswift-spin/v0.3.2/examples/hello-http/spinapp.yaml
 ```
 
 ```bash

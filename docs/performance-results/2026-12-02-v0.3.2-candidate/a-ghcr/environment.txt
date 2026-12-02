@@ -1,0 +1,23 @@
+date: 2026-12-02T08:12:42Z
+commit: abb43583e3db18f49cb3c9e31599f609cc6ce908
+node: miles
+kubelet: v1.34.3+k0s
+kernel: 6.8.0-137-generic
+os: Ubuntu 24.04.4 LTS
+runtime: containerd://1.7.30
+cpu: 8
+memory: 65616956Ki
+controller images:
+  kubeswift-spin-system/kubeswift-spin built from the commit above (sha256:55d56bf330aea5966210fbdab6f5eeec22ce6e8a1991e000c65686bc2d7252db), held in a lab registry
+  kubeswift-system/controller-manager ghcr.io/kubeswift-io/kubeswift/controller-manager:v0.30.1
+  spin-operator/spin-operator-controller-manager ghcr.io/spinframework/spin-operator:v0.6.1
+runtime image: built from runtime/ at the commit above (spin-4.2.5-r2, sha256:a54f7086ec827e2ce08fa7d5c24e7122a5c2188febb15f8bfb3aa544801822b2), held in a lab registry
+readiness startup: auto (default)
+probe interval: 50ms
+startupbench image: built from test/perf/startupbench at the commit above, held in a lab registry
+manifest: examples/hello-http/spinapp.yaml (sha256 2e27ce46ae22609e23cf4943f5c2187e2ac811a820664b9e4edaef44b08822cc)
+app image override: ghcr.io/kubeswift-io/kubeswift-spin-examples/hello-http@sha256:87fde57df7309f77731ff72e538a6d79ea0e02cf84776a0fa32dcab4e90c8709
+runs per mode: 30; modes: warm; pool: 1 vCPU, 256Mi
+launcher logs: 1
+swiftkernel: ghcr.io/kubeswift-io/kubeswift/kernels/sandbox:6.6.25
+cni: calico

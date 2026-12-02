@@ -7,7 +7,18 @@ uses semantic versioning.
 Releases that change the rendered SwiftSandbox spec (and therefore replace
 running replicas on upgrade) say so under "Upgrade notes".
 
-## Unreleased
+## v0.3.2 (2026-12-02)
+
+A patch release for KubeSwift v0.25.0 and later. The cache signer no
+longer refuses the compiler sandboxes of KubeSwift v0.28.0 and later
+(tested in envtest only). The runtime image starts as root on the
+SwiftKernels on which KubeSwift runs the image's user, which also stops
+Spin from reading the original Secret files there (see Security). Warm
+pools are compared with the sandbox as KubeSwift compares them at
+checkout, and a replica that no node can take says why. No API change is
+required, but warm pools and pinned runtime images may need updating, and
+the default runtime image changes (`spin-4.2.5-r2`), so upgrading from
+v0.3.1 replaces each replica that uses it once (see Upgrade notes).
 
 ### Fixed
 
@@ -101,6 +112,20 @@ running replicas on upgrade) say so under "Upgrade notes".
 
 - The default runtime image changes (`spin-4.2.5-r2`), so upgrading
   replaces each replica that uses it once.
+- A warm pool's `image` must be the exact runtime image reference the
+  controller uses. Update the `image` of every SwiftSandboxPool that an
+  executor selects to the new reference (by digest, from the release's
+  `images.txt`) with the upgrade; until then its SpinApps report
+  `WarmPoolIncompatible` and get no new replicas.
+- A warm pool with `nestedVirtualization: Enabled` or
+  `identity.spiffe: Enabled` is now refused (`WarmPoolIncompatible`).
+  Remove such a pool from the executor or drop those fields from it.
+- If your values set `runtimeImage.tag` or `runtimeImage.digest`, or an
+  executor sets `spin.kubeswift.io/runtime-image`, upgrading keeps that
+  image. Change it to `spin-4.2.5-r2`: the Security fix is in that image.
+- With compiled caches enabled, caches are rebuilt for the new runtime
+  digest; until a cache is ready, replicas start without one, as on first
+  use.
 - A compile that is running while KubeSwift is upgraded from v0.27 or
   earlier to v0.28.0 or later fails the signer's check once
   (`CompilerCheckFailed`): the API server adds `operatingMode` to the

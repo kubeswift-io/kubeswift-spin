@@ -62,6 +62,8 @@ Spin's own tracing; that build is not part of the repository.
 
 ## Current results
 
+The v0.3.2 release-time comparison:
+[Release-time benchmark of v0.3.2](#release-time-benchmark-of-v032-kubeswift-v0301-2026-12-02).
 The v0.3.0 release-time comparison:
 [Release-time benchmark of v0.3.0](#release-time-benchmark-of-v030-kubeswift-v0200-2026-10-26).
 Local applications (v0.3.0) on KubeSwift v0.20.0, with and
@@ -70,6 +72,31 @@ without the compiled cache:
 The v0.2.1 release-time comparison and its compiled-cache measurements on
 KubeSwift v0.19.3 are in
 [Compiled Wasmtime cache (KubeSwift v0.19.3)](#compiled-wasmtime-cache-kubeswift-v0193-2026-10-24).
+
+### Release-time benchmark of v0.3.2 (KubeSwift v0.30.1, 2026-12-02)
+
+The v0.3.2 release candidate (`main` at abb4358: the controller and the
+`spin-4.2.5-r2` runtime image built from it), 30 warm starts of
+hello-http on one node with `hack/perf-startup.sh`, compared with
+`PERF_BASELINE` against the v0.3.0 release run
+(`2026-10-26-v0.3.0-release/a-ghcr`). The application is the same v0.3.0
+artifact on ghcr.io, pinned by digest, and local applications and
+compiled caches were off, so this measures the registry path. The
+environment differs from the baseline in KubeSwift (v0.30.1 against
+v0.20.0), the SwiftKernel (`kernels/sandbox:6.6.25` against 6.6.18; on
+6.6.25 KubeSwift starts the workload as the image's user, root for this
+image, and the entrypoint drops to UID 65532 before Spin, as on 6.6.18)
+and the runtime image (`spin-4.2.5-r2` against `spin-4.2.5-r1`).
+
+| Milliseconds, p50 / p95 | v0.3.0 | v0.3.2 candidate |
+|---|---:|---:|
+| SpinApp create to first direct response | 1518 / 1682 | 1508 / 1704 |
+| create to `Available` | 3143 / 3185 | 3149 / 3175 |
+| create to first Service response | 3303 / 3319 | 3317 / 3327 |
+| warm slot claim | 50 / 73 | 51 / 65 |
+
+`startupbench summarize -baseline` flagged nothing. Results:
+[performance-results/2026-12-02-v0.3.2-candidate](performance-results/2026-12-02-v0.3.2-candidate/).
 
 ### Release-time benchmark of v0.3.0 (KubeSwift v0.20.0, 2026-10-26)
 
@@ -682,6 +709,10 @@ make perf-startup PERF_NODE=<node> PERF_REGISTRY=<registry> PERF_BASELINE=docs/p
   pass one of them as `PERF_BASELINE`, for example
   `docs/performance-results/2026-10-11-kubeswift-v0.16.2/shipped`.
 
+The v0.3.2 release candidate results (KubeSwift v0.30.1) are in
+[performance-results/2026-12-02-v0.3.2-candidate](performance-results/2026-12-02-v0.3.2-candidate/).
+The v0.3.0 results (KubeSwift v0.20.0) are in
+[performance-results/2026-10-26-v0.3.0-release](performance-results/2026-10-26-v0.3.0-release/).
 The v0.2.1 results (KubeSwift v0.19.3) are in
 [performance-results/2026-10-24-kubeswift-v0.19.3](performance-results/2026-10-24-kubeswift-v0.19.3/).
 The v0.2.0 release-time results (v0.1.1 and v0.2.0-rc1 on KubeSwift
