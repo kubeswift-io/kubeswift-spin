@@ -7,7 +7,7 @@ uses semantic versioning.
 Releases that change the rendered SwiftSandbox spec (and therefore replace
 running replicas on upgrade) say so under "Upgrade notes".
 
-## v0.3.2 (2026-12-02)
+## v0.3.2 (2026-12-03)
 
 A patch release for KubeSwift v0.25.0 and later. The cache signer no
 longer refuses the compiler sandboxes of KubeSwift v0.28.0 and later
