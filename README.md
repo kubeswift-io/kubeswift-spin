@@ -27,8 +27,9 @@ which KubeSwift v0.25.0 and later run the image's user, so Spin can no
 longer read the original Secret files there
 ([CHANGELOG](CHANGELOG.md)). Its release candidate passed the KVM
 end-to-end test (all phases but 6) and the startup benchmark on the KVM
-lab described below with KubeSwift v0.30.1 (see
-[docs/compatibility.md](docs/compatibility.md#validation-of-the-v032-release-candidate)).
+lab described below with KubeSwift v0.30.1, and its release artifacts
+passed the upgrade from v0.3.1 and the same end-to-end test (see
+[docs/compatibility.md](docs/compatibility.md#validation-of-v032)).
 The signer change was tested only in envtest; compiled caches, local
 applications and the private registry were not run on KubeSwift v0.30.1.
 v0.3.1 removed the SwiftArtifactPlacements of a disabled feature. v0.3.0

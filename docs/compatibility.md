@@ -7,11 +7,11 @@ that ran; nothing else is implied.
 
 | Component | Version | How it was tested |
 |---|---|---|
-| kubeswift-spin | v0.3.2, v0.3.1, v0.3.0, v0.3.0-rc1, v0.2.1, v0.2.1-rc1, v0.2.0, v0.2.0-rc1, v0.1.1, v0.1.0 | v0.1.0: all tests below (see [Validation of v0.1.0](#validation-of-v010)); v0.1.1 adds the drain period, validated on KubeSwift v0.16.4 (see [Drain period on KubeSwift v0.16.4](#drain-period-on-kubeswift-v0164)); v0.2.0-rc1 adds compiled caches; its release artifacts passed the KVM e2e and the compiled-cache e2e on KubeSwift v0.19.1 (see [Validation of v0.2.0-rc1](#validation-of-v020-rc1)); v0.2.0 differs from v0.2.0-rc1 only in documentation and version strings; v0.2.1-rc1 passed every KVM e2e phase and the compiled-cache e2e on KubeSwift v0.19.3 (see [Validation of v0.2.1-rc1](#validation-of-v021-rc1)), and v0.2.1 differs from it only in documentation, version strings and test scripts; v0.3.0-rc1 adds local applications and moves to Spin 4.2.5; its release artifacts passed every KVM e2e phase, the compiled-cache e2e and the local-application e2e on KubeSwift v0.20.0 (see [Validation of v0.3.0-rc1](#validation-of-v030-rc1)), and v0.3.0 differs from it in documentation, version strings, a test script fix and the cache signer's cosign v3.1.4; the v0.3.0 release artifacts passed the same tests and the release-time benchmark (see [Validation of v0.3.0](#validation-of-v030)); v0.3.1 corrects the placement lifecycle; its release artifacts passed the placement lifecycle checks and the KVM e2e (all phases but 6) on KubeSwift v0.21.2 (see [Validation of v0.3.1](#validation-of-v031)); v0.3.2 fixes the cache signer on KubeSwift v0.28.0 and later (envtest only) and the runtime image user on v0.25.0 and later; its release candidate passed the KVM e2e (all phases but 6), warm pool and waiting-replica checks and the release-time benchmark on KubeSwift v0.30.1 (see [Validation of the v0.3.2 release candidate](#validation-of-the-v032-release-candidate)) |
+| kubeswift-spin | v0.3.2, v0.3.1, v0.3.0, v0.3.0-rc1, v0.2.1, v0.2.1-rc1, v0.2.0, v0.2.0-rc1, v0.1.1, v0.1.0 | v0.1.0: all tests below (see [Validation of v0.1.0](#validation-of-v010)); v0.1.1 adds the drain period, validated on KubeSwift v0.16.4 (see [Drain period on KubeSwift v0.16.4](#drain-period-on-kubeswift-v0164)); v0.2.0-rc1 adds compiled caches; its release artifacts passed the KVM e2e and the compiled-cache e2e on KubeSwift v0.19.1 (see [Validation of v0.2.0-rc1](#validation-of-v020-rc1)); v0.2.0 differs from v0.2.0-rc1 only in documentation and version strings; v0.2.1-rc1 passed every KVM e2e phase and the compiled-cache e2e on KubeSwift v0.19.3 (see [Validation of v0.2.1-rc1](#validation-of-v021-rc1)), and v0.2.1 differs from it only in documentation, version strings and test scripts; v0.3.0-rc1 adds local applications and moves to Spin 4.2.5; its release artifacts passed every KVM e2e phase, the compiled-cache e2e and the local-application e2e on KubeSwift v0.20.0 (see [Validation of v0.3.0-rc1](#validation-of-v030-rc1)), and v0.3.0 differs from it in documentation, version strings, a test script fix and the cache signer's cosign v3.1.4; the v0.3.0 release artifacts passed the same tests and the release-time benchmark (see [Validation of v0.3.0](#validation-of-v030)); v0.3.1 corrects the placement lifecycle; its release artifacts passed the placement lifecycle checks and the KVM e2e (all phases but 6) on KubeSwift v0.21.2 (see [Validation of v0.3.1](#validation-of-v031)); v0.3.2 fixes the cache signer on KubeSwift v0.28.0 and later (envtest only) and the runtime image user on v0.25.0 and later; its release candidate passed the KVM e2e (all phases but 6), warm pool and waiting-replica checks and the release-time benchmark on KubeSwift v0.30.1, and its release artifacts passed the upgrade from v0.3.1, the same KVM e2e and the same checks (see [Validation of v0.3.2](#validation-of-v032)) |
 | Spin | v4.2.5 | runtime image (`make runtime-test`), examples (`make example-test`); the v0.3.0-rc1 release artifacts: every KVM e2e phase, the compiled-cache e2e and the local-application e2e (see [Validation of v0.3.0-rc1](#validation-of-v030-rc1)) |
 | spin-sdk (Rust, examples) | 7.0.0 | examples built with Rust 1.97.1 |
 | Spin Operator | v0.6.1 | Go API and CRDs in envtest; operator installed in the kind integration test (`WITH_SPIN_OPERATOR=1`) and on the KVM e2e cluster |
-| KubeSwift | v0.30.1 | on the lab cluster with SwiftKernel `kernels/sandbox:6.6.25` and the kubeswift-spin v0.3.2 release candidate: the KVM e2e, phases 1 to 5 and 7 to 9, a warm pool whose node selector requires more labels than the executor's, a replica no node can take, and the release-time benchmark (see [Validation of the v0.3.2 release candidate](#validation-of-the-v032-release-candidate)) |
+| KubeSwift | v0.30.1 | on the lab cluster with SwiftKernel `kernels/sandbox:6.6.25`, with the kubeswift-spin v0.3.2 release candidate and then the release artifacts: the KVM e2e, phases 1 to 5 and 7 to 9, a warm pool whose node selector requires more labels than the executor's, and a replica no node can take; the release-time benchmark with the candidate, and the upgrade from v0.3.1 with the release artifacts (see [Validation of v0.3.2](#validation-of-v032)) |
 | KubeSwift | v0.30.0 | on the lab cluster with SwiftKernel `kernels/sandbox:6.6.25` and the kubeswift-spin v0.3.1 chart: the KVM e2e, phases 1 to 5 and 7 to 9, with the v0.3.1 runtime image and with the `spin-4.2.5-r2` runtime image (see [KubeSwift v0.30.0](#kubeswift-v0300)). No CRD changed from v0.29.0 |
 | KubeSwift | v0.29.0 | with the kubeswift-spin v0.3.1 release artifacts on the lab cluster and SwiftKernel `kernels/sandbox:6.6.16`: the KVM e2e, phases 1 to 5 and 7 to 9 (see [KubeSwift v0.29.0](#kubeswift-v0290)); in v0.3.2, contract test of `internal/sandboxapi` against the v0.29.0 Go types and CRDs, and v0.29.0 sandbox and placement CRDs in envtest. Compiled caches in v0.3.1 and earlier fail on KubeSwift v0.28.0 or later |
 | KubeSwift | v0.21.2 | with the kubeswift-spin v0.3.1 release artifacts on the lab cluster: the KVM e2e (all phases but 6) and the placement lifecycle: published v0.3.0 leaving an application placement behind, the upgrade removing it, enabling, restarting, disabling and re-enabling local applications, SpinApp deletion and re-creation, and a pool deleted and recreated (see [Validation of v0.3.1](#validation-of-v031)) |
@@ -175,10 +175,11 @@ old replica's deletion; "withdrawn" is its endpoint turning not ready.
   without a readiness check and 3.38 and 3.40 seconds with the example's
   check (client side, including the apply).
 
-### Validation of the v0.3.2 release candidate
+### Validation of v0.3.2
 
-Environment: the lab cluster with the KubeSwift v0.30.1 release images,
-SwiftKernel `kernels/sandbox:6.6.25` and Spin Operator v0.6.1. The
+The release candidate was validated first. Environment: the lab cluster
+with the KubeSwift v0.30.1 release images, SwiftKernel
+`kernels/sandbox:6.6.25` and Spin Operator v0.6.1. The
 controller and the runtime image were built from `main` at abb4358,
 served from the lab registry and installed with the chart from the same
 commit, with compiled caches and local applications disabled. The runtime
@@ -186,7 +187,7 @@ image built from `main` has the same digest as the one validated on
 KubeSwift v0.30.0 below (`sha256:a54f7086...`). The v0.3.2 tag differs
 from abb4358 in version strings, documentation, the `spin-sdk` features of
 the examples and an OSV-Scanner exception (#112). The release images and
-the v0.3.2 example artifacts were not run on the lab.
+the v0.3.2 example artifacts were validated afterwards (below).
 
 - The controller detected every SwiftSandbox feature it uses.
 - `test/e2e/kvm-e2e.sh` with the v0.3.1 example artifacts and
@@ -205,6 +206,31 @@ the v0.3.2 example artifacts were not run on the lab.
 - The release-time benchmark (30 warm starts) flagged nothing against
   v0.3.0 (see
   [performance.md](performance.md#release-time-benchmark-of-v032-kubeswift-v0301-2026-12-02)).
+
+The released runtime image has a different digest from the candidate's.
+Its first 12 layers are identical by digest; the four layers built from
+the repository hold the same files with the same contents, modes and
+owners, and differ only in file timestamps. The release artifacts that the
+release workflow published for the tag v0.3.2 (controller
+`sha256:09b89545...`, chart 0.3.2, the runtime image `spin-4.2.5-r2` at
+`sha256:98cac3c9...`) then passed, on the same cluster on 2026-12-05:
+
+- Upgrade from the published v0.3.1 with `helm upgrade
+  --reset-then-reuse-values` to chart 0.3.2, with a two-replica SpinApp
+  (the v0.3.1 hello-http artifact) serving and a client requesting it
+  through its Service about every 0.2 seconds: the rollout replaced each
+  replica once, through one surge replica, and settled 79 seconds after
+  the `helm upgrade` started. In samples taken about every 2 seconds,
+  `readyReplicas` never went below 2 and the SpinApp stayed `Available`;
+  none of 791 requests failed. Both new sandboxes run the released runtime
+  image with `status.user` `0:0`, and were the same sandboxes, by UID, 90
+  seconds later.
+- The controller detected every SwiftSandbox feature it uses.
+- `test/e2e/kvm-e2e.sh` with the v0.3.2 example artifacts and
+  `E2E_WARM_POOL=1` passed phases 1 to 5 and 7 to 9 (65 checks). Phase 6
+  was not run.
+- The warm pool and waiting-replica checks above passed again, with the
+  released runtime image in the pool and the v0.3.2 hello-http artifact.
 
 Compiled caches were not run on the lab: the signer's acceptance of
 `operatingMode` is tested only in envtest, with the KubeSwift v0.29.0 CRDs.
