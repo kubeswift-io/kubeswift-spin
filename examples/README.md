@@ -19,8 +19,11 @@ one in-cluster Service, and `outbound-http/spinapp-open.yaml`, which uses
 
 All examples share one Cargo workspace (this directory) and a pinned Rust
 toolchain (`rust-toolchain.toml`, Rust 1.97.1 with the `wasm32-wasip2`
-target; spin-sdk 7 needs Rust 1.94 or newer). They use spin-sdk 7.0.0, the
-SDK of the Spin 4.x `http-rust` template.
+target; spin-sdk 8 needs Rust 1.94 or newer). They use spin-sdk 8.0.0, and
+their HTTP handlers export `wasi:http/handler@0.3.2`. The `http-rust`
+template of Spin v4.2.5 still generates spin-sdk 7.0.0 projects; the
+examples passed `make example-test` on Spin v4.2.5 with spin-sdk 7.0.0 (up
+to kubeswift-spin v0.3.2) and with 8.0.0.
 
 ## Prerequisites
 
