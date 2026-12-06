@@ -7,6 +7,18 @@ uses semantic versioning.
 Releases that change the rendered SwiftSandbox spec (and therefore replace
 running replicas on upgrade) say so under "Upgrade notes".
 
+## Unreleased
+
+### Changed
+
+- The example applications use spin-sdk 8.0.0 (from 7.0.0), with the same
+  features. Their HTTP handlers now export `wasi:http/handler@0.3.2`
+  (was 0.3.0) and pass `make example-test` with the pinned Spin v4.2.5;
+  the KVM e2e has not run with them yet. The example artifacts published
+  from the next release on are built with spin-sdk 8.0.0; artifacts
+  already published do not change. The controller and the runtime image
+  are unchanged.
+
 ## v0.3.2 (2026-12-03)
 
 A patch release for KubeSwift v0.25.0 and later. The cache signer no

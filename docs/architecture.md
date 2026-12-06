@@ -143,9 +143,11 @@ image and example tests pass on v4.2.5):
 - OpenTelemetry export is configured with the standard `OTEL_EXPORTER_OTLP_*`
   variables. An experimental WASI OTel interface is behind
   `--experimental-wasi-otel` and is not used.
-- WASIp3 HTTP components are supported; the default Rust template uses
-  spin-sdk 7 with async `#[http_service]` handlers. Local service chaining
-  uses `*.spin.internal` hosts within one application.
+- WASIp3 HTTP components are supported; the default Rust template of
+  Spin v4.2.5 (and v4.3.0) uses spin-sdk 7 with async `#[http_service]`
+  handlers; Spin's `main` branch moved it to spin-sdk 8 (checked
+  2026-12-06). Local service chaining uses `*.spin.internal` hosts within
+  one application.
 - There is no Spin-maintained MCP SDK; the third-party wasmcp project builds
   MCP servers from components.
 
