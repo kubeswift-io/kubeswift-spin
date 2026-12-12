@@ -165,6 +165,15 @@ Two independent controls apply to outbound requests from a Spin component:
 | `open` | unrestricted, including the cluster | supported; use only for trusted applications |
 | `none` | no network | rejected: Spin pulls the application artifact over the network at start |
 
+On KubeSwift releases before v0.32.0, the launcher redirected every TCP
+connection to an exposed port back to the guest, including the guest's own
+outbound connections. kubeswift-spin exposes the Spin port 3000, so a
+request from a Spin component to any host on port 3000 reached the
+replica's own Spin listener. KubeSwift v0.32.0 fixes this for launchers it
+starts (KubeSwift #1051); a sandbox or warm pool slot whose launcher
+started on an older release keeps the old rule until it is replaced. This is from the KubeSwift source and changelog; it
+has not been tested with kubeswift-spin.
+
 ### Egress allowlist
 
 `spin.kubeswift.io/egress-allow` (KubeSwift v0.16.0) is a JSON list of 1 to
