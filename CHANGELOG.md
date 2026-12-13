@@ -34,7 +34,8 @@ running replicas on upgrade) say so under "Upgrade notes".
 - The KubeSwift test dependency is v0.34.0 (was v0.30.1): the contract
   test of `internal/sandboxapi` and envtest use its Go types and CRDs. No
   sandbox or placement CRD changed. The published v0.3.2 chart passed the
-  KVM e2e (all phases but 6) on KubeSwift v0.34.0 on the lab cluster.
+  KVM e2e (all phases but 6) and the local-application e2e (all phases,
+  private mode) on KubeSwift v0.34.0 on the lab cluster.
 
 - The KVM e2e scripts stop at preflight when the test namespace is
   labelled `kubeswift.io/launcher-isolation=enforced`: KubeSwift v0.32.0

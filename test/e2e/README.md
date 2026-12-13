@@ -377,4 +377,7 @@ earlier development build passed all five phases in one run (92 checks).
 The v0.3.0-rc1 release artifacts then passed all five phases in one run
 (96 checks; see
 [compatibility.md](../../docs/compatibility.md#validation-of-v030-rc1)).
+The published v0.3.2 chart passed all five phases in one run (96 checks)
+on KubeSwift v0.34.0 with SwiftKernel `kernels/sandbox:6.6.26` (see
+[compatibility.md](../../docs/compatibility.md#kubeswift-v0340)).
 Not covered: arm64.
