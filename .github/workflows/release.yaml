@@ -429,7 +429,7 @@ jobs:
           name: example-digests
           path: dist
       - name: Controller image SBOM
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ env.REGISTRY }}/kubeswift-spin@${{ needs.controller-image.outputs.digest }}
           format: spdx-json
@@ -439,7 +439,7 @@ jobs:
           upload-artifact: false
           upload-release-assets: false
       - name: Runtime image SBOM
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ env.REGISTRY }}/kubeswift-spin-runtime@${{ needs.runtime-image.outputs.digest }}
           format: spdx-json
@@ -449,7 +449,7 @@ jobs:
           upload-artifact: false
           upload-release-assets: false
       - name: Cache signer image SBOM
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ env.REGISTRY }}/kubeswift-spin-cache-signer@${{ needs.signer-image.outputs.digest }}
           format: spdx-json
