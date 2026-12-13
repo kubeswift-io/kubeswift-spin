@@ -11,7 +11,7 @@ that ran; nothing else is implied.
 | Spin | v4.2.5 | runtime image (`make runtime-test`), examples (`make example-test`); the v0.3.0-rc1 release artifacts: every KVM e2e phase, the compiled-cache e2e and the local-application e2e (see [Validation of v0.3.0-rc1](#validation-of-v030-rc1)) |
 | spin-sdk (Rust, examples) | 8.0.0 | examples built with Rust 1.97.1; their HTTP handlers export `wasi:http/handler@0.3.2` and pass `make example-test` with Spin v4.2.5. Not yet run in the KVM e2e; the v0.3.2 and earlier example artifacts used spin-sdk 7.0.0 |
 | Spin Operator | v0.6.1 | Go API and CRDs in envtest; operator installed in the kind integration test (`WITH_SPIN_OPERATOR=1`) and on the KVM e2e cluster |
-| KubeSwift | v0.34.0 | contract test of `internal/sandboxapi` against the v0.34.0 Go types and CRDs, and the v0.34.0 sandbox and placement CRDs in envtest. No CRD changed from v0.33.3, and no sandbox or placement CRD from v0.32.0. Not yet run on the lab cluster |
+| KubeSwift | v0.34.0 | contract test of `internal/sandboxapi` against the v0.34.0 Go types and CRDs, and the v0.34.0 sandbox and placement CRDs in envtest. No CRD changed from v0.33.3, and no sandbox or placement CRD from v0.32.0. On the lab cluster with SwiftKernel `kernels/sandbox:6.6.26` and the published kubeswift-spin v0.3.2 chart: the KVM e2e, phases 1 to 5 and 7 to 9, and its launcher-isolation preflight (see [KubeSwift v0.34.0](#kubeswift-v0340)) |
 | KubeSwift | v0.32.0 | contract test of `internal/sandboxapi` against the v0.32.0 Go types and CRDs, and the v0.32.0 sandbox and placement CRDs in envtest. No sandbox or placement CRD changed from v0.30.1. Not yet run on the lab cluster |
 | KubeSwift | v0.30.1 | on the lab cluster with SwiftKernel `kernels/sandbox:6.6.25`, with the kubeswift-spin v0.3.2 release candidate and then the release artifacts: the KVM e2e, phases 1 to 5 and 7 to 9, a warm pool whose node selector requires more labels than the executor's, and a replica no node can take; the release-time benchmark with the candidate, and the upgrade from v0.3.1 with the release artifacts (see [Validation of v0.3.2](#validation-of-v032)) |
 | KubeSwift | v0.30.0 | on the lab cluster with SwiftKernel `kernels/sandbox:6.6.25` and the kubeswift-spin v0.3.1 chart: the KVM e2e, phases 1 to 5 and 7 to 9, with the v0.3.1 runtime image and with the `spin-4.2.5-r2` runtime image (see [KubeSwift v0.30.0](#kubeswift-v0300)). No CRD changed from v0.29.0 |
@@ -237,6 +237,32 @@ release workflow published for the tag v0.3.2 (controller
 Compiled caches were not run on the lab: the signer's acceptance of
 `operatingMode` is tested only in envtest, with the KubeSwift v0.29.0 CRDs.
 Local applications and the private registry were not run either.
+
+### KubeSwift v0.34.0
+
+Environment: the lab cluster with the KubeSwift v0.34.0 release images,
+SwiftKernel `kernels/sandbox:6.6.26` and Spin Operator v0.6.1, running the
+published kubeswift-spin v0.3.2 chart with compiled caches and local
+applications disabled, the v0.3.2 example artifacts and the e2e scripts
+from main at commit 99b65a4. The KubeSwift controller ran without
+`--launcher-namespace-isolation`, so the test namespace had no
+`kubeswift.io/launcher-isolation` label. KubeSwift v0.34.0 installed the
+`kubeswift-launcher-pod-gate` and `kubeswift-launcher-exec-gate`
+admission policies.
+
+- The KVM e2e with `E2E_WARM_POOL=1` passed phases 1 to 5 and 7 to 9 (65
+  checks, the same checks as in [Validation of v0.3.2](#validation-of-v032)).
+  Phase 3 checks the egress allowlist. Phase 6 (private registry) was not
+  run.
+- With the test namespace labelled
+  `kubeswift.io/launcher-isolation=enforced`, `kvm-e2e.sh` stopped at
+  preflight with the message naming the label, before it created anything.
+  Labelled `disabled`, it passed preflight and phase 9.
+- Not run: the preflight case where the label is absent and the KubeSwift
+  controller runs with `--launcher-namespace-isolation=true` (that needs a
+  KubeSwift chart change), and `compiled-cache-e2e.sh` and
+  `local-application-e2e.sh`, which need compiled caches and local
+  applications enabled.
 
 ### KubeSwift v0.30.0
 
