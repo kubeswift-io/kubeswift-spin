@@ -65,6 +65,21 @@ log() { printf '\n==> %s\n' "$*"; }
 ok() { printf 'ok: %s\n' "$*"; }
 fail() { printf 'FAIL: %s\n' "$*" >&2; FAILED=1; }
 die() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+# exec_allowed stops when exec into the test's own pods would be refused:
+# KubeSwift v0.32.0 and later refuse it in a namespace labelled
+# kubeswift.io/launcher-isolation=enforced, and with the chart value
+# launcherSAGate.labelLauncherNamespaces (v0.34.0) KubeSwift sets that label
+# when the first sandbox starts in an unlabelled namespace.
+exec_allowed() {
+  local iso
+  iso="$(kubectl get ns "$NS" -o jsonpath='{.metadata.labels.kubeswift\.io/launcher-isolation}')"
+  [[ "$iso" != enforced ]] \
+    || die "namespace $NS is labelled kubeswift.io/launcher-isolation=enforced, which refuses exec into the test's own pods; remove the label or set it to disabled (see test/e2e/README.md)"
+  if [[ -z "$iso" ]] && kubectl get deploy -A -l app.kubernetes.io/name=kubeswift \
+      -o jsonpath='{.items[*].spec.template.spec.containers[*].args}' 2>/dev/null | grep -q -- '--launcher-namespace-isolation=true'; then
+    die "KubeSwift labels namespaces that run launchers kubeswift.io/launcher-isolation=enforced (chart value launcherSAGate.labelLauncherNamespaces); label namespace $NS kubeswift.io/launcher-isolation=disabled first (see test/e2e/README.md)"
+  fi
+}
 want() { [[ "$PHASES" == *" $1 "* ]]; }
 
 # until_true polls a predicate every POLL seconds (default 3). Steps whose
@@ -300,6 +315,7 @@ kubectl get nodes -l kubeswift.io/kernel-node=true -o name | grep -q . || die "n
   || die "SpinAppExecutor $NS/$EXECUTOR is missing or not managed by kubeswift-spin"
 kubectl get deploy -A -l app.kubernetes.io/name=kubeswift-spin -o jsonpath='{.items[0].status.availableReplicas}' | grep -q '^[1-9]' \
   || die "kubeswift-spin controller is not available"
+exec_allowed
 if want 6 && [[ -n "$PRIV" ]]; then
   [[ -f "$PRIV/host" ]] || die "E2E_PRIVATE_REGISTRY_DIR: no $PRIV/host (run test/e2e/private-registry.sh up)"
 elif want 6; then
