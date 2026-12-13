@@ -46,11 +46,22 @@ deletion](#finalizers-and-deletion)), which refuses `pods/exec`,
 `pods/attach` and `pods/portforward` there for everyone but KubeSwift, and
 the ClusterRole `kubeswift-vm-editor` to bind in place of `edit`. That role
 does not cover SpinApps; also bind a role that grants `spinapps` in
-`core.spinkube.dev`. The
-kubeswift-spin controller has no pod permission, so neither changes what
-it does; neither has been tested with kubeswift-spin. The KVM e2e scripts
-exec into their own client pods and do not work in a namespace with that
-label.
+`core.spinkube.dev`.
+
+From KubeSwift v0.34.0, the KubeSwift chart value
+`launcherSAGate.labelLauncherNamespaces` (off by default) makes the
+KubeSwift controller add that label to every namespace that runs a
+launcher: before the first launcher starts there, and, when the value is
+turned on, to namespaces that already run one. That includes every
+namespace with kubeswift-spin replicas, warm pool slots or compiler
+sandboxes, so nobody but KubeSwift can exec, attach or port-forward into
+any pod there. A namespace that already has the label, with any value
+(for example `disabled`), is left alone. kubeswift-spin has no pod
+permission, so neither the label nor the role changes what it does;
+neither has been tested with kubeswift-spin. The KVM e2e scripts exec into
+their own client pods: they stop at preflight in a namespace labelled
+`enforced`, or with no label while the KubeSwift chart value is on, and
+run in a namespace labelled `disabled`.
 
 ## Assets
 

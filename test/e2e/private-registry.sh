@@ -57,6 +57,23 @@ die() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 
 host="e2e-registry.$NS.svc.cluster.local:5000"
 
+# exec_allowed stops when exec into the test's own pods would be refused:
+# KubeSwift v0.32.0 and later refuse it in a namespace labelled
+# kubeswift.io/launcher-isolation=enforced, and with the chart value
+# launcherSAGate.labelLauncherNamespaces (v0.34.0) KubeSwift sets that label
+# when the first sandbox starts in an unlabelled namespace. up, copy and
+# runtime exec into the tool pod; secret and down do not.
+exec_allowed() {
+  local iso
+  iso="$(kubectl get ns "$NS" -o jsonpath='{.metadata.labels.kubeswift\.io/launcher-isolation}')"
+  [[ "$iso" != enforced ]] \
+    || die "namespace $NS is labelled kubeswift.io/launcher-isolation=enforced, which refuses exec into the test's own pods; remove the label or set it to disabled (see test/e2e/README.md)"
+  if [[ -z "$iso" ]] && kubectl get deploy -A -l app.kubernetes.io/name=kubeswift \
+      -o jsonpath='{.items[*].spec.template.spec.containers[*].args}' 2>/dev/null | grep -q -- '--launcher-namespace-isolation=true'; then
+    die "KubeSwift labels namespaces that run launchers kubeswift.io/launcher-isolation=enforced (chart value launcherSAGate.labelLauncherNamespaces); label namespace $NS kubeswift.io/launcher-isolation=disabled first (see test/e2e/README.md)"
+  fi
+}
+
 tool() { $K exec e2e-registry-tools -- "$@"; }
 
 up() {
@@ -194,10 +211,10 @@ down() {
 }
 
 case "${1:-}" in
-  up) up ;;
+  up) exec_allowed; up ;;
   secret) shift; [[ $# -ge 2 ]] || die "usage: $0 secret <namespace> <name> [<label>=<value>]"; secret "$@" ;;
-  copy) shift; [[ $# -eq 2 && "$2" =~ ^[a-z0-9._/-]+:[A-Za-z0-9._-]+$ ]] || die "usage: $0 copy <source> <repository path>:<tag>"; copy "$@" ;;
-  runtime) shift; [[ $# -eq 2 && "$2" =~ ^[a-z0-9._/-]+:[A-Za-z0-9._-]+$ ]] || die "usage: $0 runtime <source> <repository path>:<tag>"; runtime "$@" ;;
+  copy) shift; [[ $# -eq 2 && "$2" =~ ^[a-z0-9._/-]+:[A-Za-z0-9._-]+$ ]] || die "usage: $0 copy <source> <repository path>:<tag>"; exec_allowed; copy "$@" ;;
+  runtime) shift; [[ $# -eq 2 && "$2" =~ ^[a-z0-9._/-]+:[A-Za-z0-9._-]+$ ]] || die "usage: $0 runtime <source> <repository path>:<tag>"; exec_allowed; runtime "$@" ;;
   down) down ;;
   *) die "usage: $0 up|secret|copy|runtime|down" ;;
 esac

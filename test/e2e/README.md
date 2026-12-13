@@ -55,6 +55,17 @@ seconds. Startup latency is measured with `make perf-startup` (see
   The executor must use network mode `restricted` without an egress
   allowlist, or the phase 3 blocking check fails.
 - a Ready SwiftKernel named `sandbox` in the test namespace
+- a test namespace not labelled
+  `kubeswift.io/launcher-isolation=enforced`: KubeSwift v0.32.0 and later
+  refuse exec into any pod of such a namespace, and the scripts exec into
+  their own client pods. The scripts stop at preflight if the namespace is
+  labelled `enforced`. With the KubeSwift chart value
+  `launcherSAGate.labelLauncherNamespaces` (v0.34.0 and later), KubeSwift
+  sets that label when the first sandbox starts, so the scripts also stop
+  when the namespace has no label and the KubeSwift controller runs with
+  that value; label the namespace
+  `kubeswift.io/launcher-isolation=disabled` first (with `--overwrite` if
+  KubeSwift has already set `enforced`)
 - the hello-http, request-info, serverless-ai and outbound-http artifacts
   under one registry prefix the sandboxes can pull from without
   credentials. The defaults (`EXAMPLES`, `EXAMPLES_TAG`) name the artifacts
