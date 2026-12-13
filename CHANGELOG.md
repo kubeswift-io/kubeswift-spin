@@ -18,9 +18,16 @@ running replicas on upgrade) say so under "Upgrade notes".
   `net/http/httputil`, `mime/multipart`, `golang.org/x/net`). The runtime
   entrypoint imports none of these packages, so the published runtime
   image `spin-4.2.5-r2` is not affected and is not rebuilt; the next
-  runtime image is built with Go 1.26.12. The cache signer's cosign module
-  still uses `golang.org/x/net` v0.63.0; it is updated with the pending
-  cosign and sigstore updates.
+  runtime image is built with Go 1.26.12.
+- The cache signer's cosign moves to v3.1.6 (sigstore 1.11.4, sigstore KMS
+  client modules 1.11.4, `golang.org/x/net` v0.64.0 for GO-2026-7051 and
+  GO-2026-7052). cosign v3.1.6 fixes GHSA-2x42-5f92-cm4x,
+  GHSA-vv3j-mww7-7h5p, GHSA-m887-h3mp-ww97 and GHSA-8984-84r5-8mvx, which
+  concern verification and cosign's local OCI layouts; the signer only
+  signs remote digests, so none of them affected it. GO-2026-6225 has no
+  fixed release and keeps its exception. A signer image built from this
+  change passed the compiled-cache e2e in private mode on KubeSwift v0.34.0
+  on the lab cluster (151 checks).
 
 ### Changed
 
