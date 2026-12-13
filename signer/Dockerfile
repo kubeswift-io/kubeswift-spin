@@ -26,14 +26,14 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
       -X github.com/kubeswift-io/kubeswift-spin/internal/version.Commit=${COMMIT}" \
     -o /out/cache-signer ./cmd/cache-signer
 
-# cosign v3.1.4 built from source with this repository's Go toolchain and
+# cosign v3.1.6 built from source with this repository's Go toolchain and
 # the dependency versions pinned in signer/cosign (go.mod, go.sum), so its
 # dependencies are scanned and updated with the rest of the project. The
 # release binaries embed an older Go and dependencies with fixed CVEs.
 FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS cosign
 ARG TARGETOS
 ARG TARGETARCH
-ARG COSIGN_VERSION=v3.1.4
+ARG COSIGN_VERSION=v3.1.6
 WORKDIR /cosign
 COPY signer/cosign/go.mod signer/cosign/go.sum signer/cosign/tools.go ./
 RUN go mod download
@@ -42,7 +42,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
     -o /out/cosign github.com/sigstore/cosign/v3/cmd/cosign
 
 FROM ${BASE_IMAGE}
-ARG COSIGN_VERSION=v3.1.4
+ARG COSIGN_VERSION=v3.1.6
 COPY --from=build /out/cache-signer /cache-signer
 COPY --from=cosign /out/cosign /usr/local/bin/cosign
 COPY signer/signing-config.json /etc/kubeswift-spin-signer/signing-config.json
