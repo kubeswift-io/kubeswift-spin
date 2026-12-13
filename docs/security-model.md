@@ -26,6 +26,32 @@ the privileges needed to operate KVM, set up guest networking and pass
 through devices, and is part of the node trust boundary. Those privileges
 are KubeSwift's responsibility; kubeswift-spin neither has nor needs them.
 
+Pod permissions in a namespace that runs sandboxes reach those privileges.
+Before KubeSwift v0.32.0, anyone who could update pods there (the built-in
+`edit` role) could drive a launcher pod through its annotations
+(GHSA-qhxf-4m2p-mcvg). KubeSwift v0.32.0 adds the admission policy
+`kubeswift-launcher-pod-gate` (Kubernetes 1.30 or later, on unless
+`launcherSAGate.enabled` is false): only its controller may change a
+launcher pod's spec, ephemeral containers or `kubeswift.io` labels and
+annotations, except the status annotations swiftletd writes. On older
+KubeSwift releases, do not give SpinApp authors pod update permission in
+those namespaces.
+
+Exec into a launcher pod is root on its node, and `edit` grants it on every
+release. For namespaces that run only SpinApps with kubeswift-spin,
+KubeSwift v0.32.0 offers the namespace label
+`kubeswift.io/launcher-isolation: enforced` (not the NetworkPolicy
+finalizer of the same name, see [Finalizers and
+deletion](#finalizers-and-deletion)), which refuses `pods/exec`,
+`pods/attach` and `pods/portforward` there for everyone but KubeSwift, and
+the ClusterRole `kubeswift-vm-editor` to bind in place of `edit`. That role
+does not cover SpinApps; also bind a role that grants `spinapps` in
+`core.spinkube.dev`. The
+kubeswift-spin controller has no pod permission, so neither changes what
+it does; neither has been tested with kubeswift-spin. The KVM e2e scripts
+exec into their own client pods and do not work in a namespace with that
+label.
+
 ## Assets
 
 - Integrity and availability of the cluster and nodes

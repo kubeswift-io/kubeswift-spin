@@ -9,7 +9,24 @@ running replicas on upgrade) say so under "Upgrade notes".
 
 ## Unreleased
 
+### Security
+
+- Go 1.26.12 for the controller image, the runtime image build and the
+  test images, Go 1.27.5 for the cache signer image, and
+  `golang.org/x/net` v0.64.0 in the controller module: GO-2026-7037,
+  GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052 (`net/http`,
+  `net/http/httputil`, `mime/multipart`, `golang.org/x/net`). The runtime
+  entrypoint imports none of these packages, so the published runtime
+  image `spin-4.2.5-r2` is not affected and is not rebuilt; the next
+  runtime image is built with Go 1.26.12. The cache signer's cosign module
+  still uses `golang.org/x/net` v0.63.0; it is updated with the pending
+  cosign and sigstore updates.
+
 ### Changed
+
+- The KubeSwift test dependency is v0.32.0 (was v0.30.1): the contract
+  test of `internal/sandboxapi` and envtest use its Go types and CRDs. No
+  sandbox or placement CRD changed. Not yet run on the lab cluster.
 
 - The example applications use spin-sdk 8.0.0 (from 7.0.0), with the same
   features. Their HTTP handlers now export `wasi:http/handler@0.3.2`
