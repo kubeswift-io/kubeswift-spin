@@ -26,7 +26,8 @@ running replicas on upgrade) say so under "Upgrade notes".
 
 - The KubeSwift test dependency is v0.34.0 (was v0.30.1): the contract
   test of `internal/sandboxapi` and envtest use its Go types and CRDs. No
-  sandbox or placement CRD changed. Not yet run on the lab cluster.
+  sandbox or placement CRD changed. The published v0.3.2 chart passed the
+  KVM e2e (all phases but 6) on KubeSwift v0.34.0 on the lab cluster.
 
 - The KVM e2e scripts stop at preflight when the test namespace is
   labelled `kubeswift.io/launcher-isolation=enforced`: KubeSwift v0.32.0
@@ -36,7 +37,9 @@ running replicas on upgrade) say so under "Upgrade notes".
   value `launcherSAGate.labelLauncherNamespaces` (off by default), which
   sets the label when the first sandbox starts; label the test namespace
   `kubeswift.io/launcher-isolation=disabled` to run them there (see
-  test/e2e/README.md). Not yet run on the lab cluster.
+  test/e2e/README.md). On the lab cluster, `kvm-e2e.sh` stopped at
+  preflight with the namespace labelled `enforced` and ran with it labelled
+  `disabled`; the other cases are untested.
 
 - The example applications use spin-sdk 8.0.0 (from 7.0.0), with the same
   features. Their HTTP handlers now export `wasi:http/handler@0.3.2`

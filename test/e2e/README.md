@@ -178,6 +178,9 @@ The v0.2.0-rc1 release artifacts
 passed phases 1 to 5 and 7 to 9 on KubeSwift v0.19.1, and
 `compiled-cache-e2e.sh` (see
 [compatibility.md](../../docs/compatibility.md#validation-of-v020-rc1)).
+The published v0.3.2 chart passed phases 1 to 5 and 7 to 9 on KubeSwift
+v0.34.0 (see
+[compatibility.md](../../docs/compatibility.md#kubeswift-v0340)).
 Not covered: arm64.
 
 ## CI
