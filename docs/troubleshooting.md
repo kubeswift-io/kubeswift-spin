@@ -171,6 +171,43 @@ cannot connect, check the executor's `spin.kubeswift.io/ingress-from`
 annotation: only the listed peers may reach the Spin port. The Service is
 created by Spin Operator; kubeswift-spin does not manage it.
 
+## exec, attach or port-forward is refused
+
+```text
+namespace <namespace> is labelled kubeswift.io/launcher-isolation=enforced: portforward into its pods is reserved for KubeSwift
+```
+
+KubeSwift's admission policy `kubeswift-launcher-exec-gate` refuses
+`pods/exec`, `pods/attach` and `pods/portforward` for every pod in a
+namespace labelled `kubeswift.io/launcher-isolation=enforced`, including
+pods that are not KubeSwift launchers. An administrator sets the label, or
+the KubeSwift controller sets it on every namespace that runs a launcher
+when the KubeSwift chart value `launcherSAGate.labelLauncherNamespaces` is
+on (KubeSwift v0.34.0 and later). kubeswift-spin does not exec, attach or
+port-forward, so SpinApps start and serve as before; the label affects
+what people and tools do in the namespace:
+
+- `kubectl exec`, `kubectl attach`, `kubectl run -i` and
+  `kubectl port-forward`, including `kubectl port-forward svc/<app>`, are
+  refused for every pod in the namespace.
+- Pod logs are not affected: `kubectl logs` and
+  `swiftctl -n <namespace> sandbox logs <app>-0`, which reads the guest
+  console through the launcher's `console` container (KubeSwift v0.20.0
+  and later with `sandboxMaterialize.console=true`, the default).
+- To send a request to a SpinApp, use its Service from a workload in the
+  cluster and read that workload's logs, or expose the Service through an
+  Ingress or Gateway. When the executor sets
+  `spin.kubeswift.io/ingress-from`, that workload must be one of the listed
+  peers.
+- The end-to-end scripts in `test/e2e/` exec into their own client pods and
+  stop at preflight in such a namespace.
+
+Exec into a launcher pod is root on its node, which is what the label
+prevents. To opt a namespace out, an administrator labels it
+`kubeswift.io/launcher-isolation=disabled`; KubeSwift leaves a namespace
+that already has the label, with any value, alone. See
+[security-model.md](security-model.md).
+
 ## Outbound requests time out
 
 Under the `restricted` network mode, packets to blocked destinations

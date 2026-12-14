@@ -31,6 +31,13 @@ running replicas on upgrade) say so under "Upgrade notes".
 
 ### Changed
 
+- Troubleshooting describes what the namespace label
+  `kubeswift.io/launcher-isolation=enforced` refuses (exec, attach and
+  port-forward into any pod, including `kubectl port-forward` to a
+  SpinApp's Service) and what keeps working (pod logs and
+  `swiftctl sandbox logs`). SpinApps started cold and warm on the lab
+  cluster in a namespace with that label, as fast as without it.
+
 - The KubeSwift test dependency is v0.34.0 (was v0.30.1): the contract
   test of `internal/sandboxapi` and envtest use its Go types and CRDs. No
   sandbox or placement CRD changed. The published v0.3.2 chart passed the
