@@ -676,7 +676,7 @@ They never contain values of variables or runtime-config options.
   KubeSwift runtime-intent ConfigMaps.
 - `open` network mode grants unrestricted egress.
 - `deploymentConfig.caCertSecret` is not implemented.
-- The KVM path was validated on one lab cluster, on linux/amd64 only (see
+- The KVM path was validated on two lab clusters, on linux/amd64 only (see
   [compatibility.md](compatibility.md#tested-versions)). arm64 images are
   built and published but not validated.
 
