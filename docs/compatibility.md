@@ -279,9 +279,19 @@ admission policies.
   image that `private-registry.sh runtime` made to trust the CA.
   Afterwards the KubeSwift and kubeswift-spin Helm values, the namespace
   label and the registry were restored or removed.
+- With the test namespace labelled `kubeswift.io/launcher-isolation=enforced`
+  by hand, startupbench (5 cold and 5 warm runs of hello-http on one node,
+  launcher logs read through `pods/log`) measured the same startup as
+  without the label in a run just before it: p50 of first direct response
+  9372 ms cold and 1721 ms warm (9515 and 1670 ms without the label), of
+  `Available` 10828 and 3164 ms (10956 and 3182 ms). In that namespace,
+  exec, attach and port-forward into an ordinary pod were refused by
+  `kubeswift-launcher-exec-gate`, and its logs were readable. The label was
+  removed afterwards.
 - Not run: the preflight case where the label is absent and the KubeSwift
   controller runs with `--launcher-namespace-isolation=true` (that needs a
-  KubeSwift chart change).
+  KubeSwift chart change, which labels every namespace that runs a
+  launcher, not only the test namespace).
 
 ### KubeSwift v0.30.0
 

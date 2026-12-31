@@ -57,11 +57,19 @@ namespace with kubeswift-spin replicas, warm pool slots or compiler
 sandboxes, so nobody but KubeSwift can exec, attach or port-forward into
 any pod there. A namespace that already has the label, with any value
 (for example `disabled`), is left alone. kubeswift-spin has no pod
-permission, so neither the label nor the role changes what it does;
-neither has been tested with kubeswift-spin. The KVM e2e scripts exec into
-their own client pods: they stop at preflight in a namespace labelled
-`enforced`, or with no label while the KubeSwift chart value is on, and
-run in a namespace labelled `disabled`.
+permission, so neither the label nor the role changes what it does. On
+the lab cluster with KubeSwift v0.34.0, a namespace labelled `enforced` by
+hand ran cold and warm hello-http SpinApps as fast as without the label
+(startupbench, see
+[compatibility.md](compatibility.md#kubeswift-v0340)); exec, attach and
+port-forward into an ordinary pod there were refused, and pod logs stayed
+readable. Not tested with kubeswift-spin: the labelling by the KubeSwift
+controller, and the role. The label also refuses `kubectl port-forward` to
+a SpinApp's Service and exec into the users' own pods in the namespace
+(see [troubleshooting.md](troubleshooting.md#exec-attach-or-port-forward-is-refused)).
+The e2e scripts exec into their own client pods: they stop at preflight in
+a namespace labelled `enforced`, or with no label while the KubeSwift
+chart value is on, and run in a namespace labelled `disabled`.
 
 ## Assets
 
