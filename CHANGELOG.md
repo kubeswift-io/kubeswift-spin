@@ -34,9 +34,9 @@ running replicas on upgrade) say so under "Upgrade notes".
   signs remote digests, so none of them affected it. cosign v3.1.7
   fixes GO-2026-6225, so its scanner exception is removed; the chart still
   refuses `azurekms://` keys and `AZURE_*` variables, which are not tested
-  with the signer. A signer image with cosign v3.1.6 passed the
-  compiled-cache e2e in private mode on KubeSwift v0.34.0 on the lab cluster
-  (151 checks); v3.1.7 has not run there.
+  with the signer. Signer images passed the compiled-cache e2e in private
+  mode on a lab cluster (151 checks each): with cosign v3.1.6 on KubeSwift
+  v0.34.0, and with v3.1.7 on KubeSwift v0.35.3.
 
 ### Changed
 

@@ -235,7 +235,8 @@ these checks, made independently of the cache manager:
    metadata names the record's source, runtime and architecture.
 
 It then signs the digest with cosign (v3.1.7, built from source in the
-image; the compiled-cache e2e last ran with v3.1.6, on KubeSwift v0.34.0)
+image; the compiled-cache e2e last ran with this version, on KubeSwift
+v0.35.3)
 and the claims
 `spin.kubeswift.io/kind=wasmtime-cache`, `namespace`, `source`, `runtime`,
 `architecture` and `compiler`, inside the signed payload, and records the

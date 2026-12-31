@@ -11,6 +11,7 @@ that ran; nothing else is implied.
 | Spin | v4.2.5 | runtime image (`make runtime-test`), examples (`make example-test`); the v0.3.0-rc1 release artifacts: every KVM e2e phase, the compiled-cache e2e and the local-application e2e (see [Validation of v0.3.0-rc1](#validation-of-v030-rc1)) |
 | spin-sdk (Rust, examples) | 8.0.0 | examples built with Rust 1.97.1; their HTTP handlers export `wasi:http/handler@0.3.2` and pass `make example-test` with Spin v4.2.5. Not yet run in the KVM e2e; the v0.3.2 and earlier example artifacts used spin-sdk 7.0.0 |
 | Spin Operator | v0.6.1 | Go API and CRDs in envtest; operator installed in the kind integration test (`WITH_SPIN_OPERATOR=1`) and on the KVM e2e cluster |
+| KubeSwift | v0.35.3 | on a lab cluster with SwiftKernel `kernels/sandbox:6.6.26` and the published kubeswift-spin v0.3.2 chart: the compiled-cache e2e with a cache signer built with cosign v3.1.7 and a registry behind a private CA (see [KubeSwift v0.35.3](#kubeswift-v0353)). The contract test and envtest still use v0.34.0; the sandbox API types and the CRDs did not change between the two |
 | KubeSwift | v0.34.0 | contract test of `internal/sandboxapi` against the v0.34.0 Go types and CRDs, and the v0.34.0 sandbox and placement CRDs in envtest. No CRD changed from v0.33.3, and no sandbox or placement CRD from v0.32.0. On the lab cluster with SwiftKernel `kernels/sandbox:6.6.26` and the published kubeswift-spin v0.3.2 chart: the KVM e2e, phases 1 to 5 and 7 to 9, and its launcher-isolation preflight; the compiled-cache e2e with a cache signer built with cosign v3.1.6; the local-application e2e with a registry behind a private CA (see [KubeSwift v0.34.0](#kubeswift-v0340)) |
 | KubeSwift | v0.32.0 | contract test of `internal/sandboxapi` against the v0.32.0 Go types and CRDs, and the v0.32.0 sandbox and placement CRDs in envtest. No sandbox or placement CRD changed from v0.30.1. Not yet run on the lab cluster |
 | KubeSwift | v0.30.1 | on the lab cluster with SwiftKernel `kernels/sandbox:6.6.25`, with the kubeswift-spin v0.3.2 release candidate and then the release artifacts: the KVM e2e, phases 1 to 5 and 7 to 9, a warm pool whose node selector requires more labels than the executor's, and a replica no node can take; the release-time benchmark with the candidate, and the upgrade from v0.3.1 with the release artifacts (see [Validation of v0.3.2](#validation-of-v032)) |
@@ -237,6 +238,30 @@ release workflow published for the tag v0.3.2 (controller
 Compiled caches were not run on the lab: the signer's acceptance of
 `operatingMode` is tested only in envtest, with the KubeSwift v0.29.0 CRDs.
 Local applications and the private registry were not run either.
+
+### KubeSwift v0.35.3
+
+Environment: a lab cluster that replaced the one used for the earlier
+validations, with one control plane node and two linux/amd64 workers that
+are themselves virtual machines (nested KVM), Kubernetes v1.34.3 (k0s),
+Calico, cert-manager v1.22.0, the KubeSwift v0.35.3 release images and
+SwiftKernel `kernels/sandbox:6.6.26`. Spin Operator v0.6.1 and the
+published kubeswift-spin v0.3.2 chart were installed for the run, with the
+v0.3.2 example artifacts and the e2e script from main at commit 1d186cc.
+
+- `compiled-cache-e2e.sh` in private mode passed every phase in one run
+  (151 checks, the same checks as in [KubeSwift v0.34.0](#kubeswift-v0340)),
+  including the signature with another key (`VerificationFailed`) and the
+  claim mismatch (`ClaimMismatch`). For this run the cache signer was a
+  development image built from commit 51c2fff (cosign v3.1.7) with the
+  published v0.3.2 chart and controller, and the runtime image was the copy
+  of the v0.3.2 one that `private-registry.sh runtime` made to trust the
+  CA. `test/e2e/private-registry.sh` ran the registry, KubeSwift's
+  `sandboxMaterialize.registryCABundle` and the signer's
+  `compiledCache.signer.registryCABundle` held its CA, and KubeSwift's node
+  artifact cache was bounded to 10 GiB. Afterwards the KubeSwift Helm
+  values were restored, and everything installed for the run was removed.
+- Not run: the KVM e2e and the local-application e2e.
 
 ### KubeSwift v0.34.0
 
