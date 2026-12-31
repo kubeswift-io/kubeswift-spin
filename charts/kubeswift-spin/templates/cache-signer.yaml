@@ -7,15 +7,16 @@
 {{- if and $s.key.secretName $s.key.kmsRef }}
 {{- fail "set only one of compiledCache.signer.key.secretName and compiledCache.signer.key.kmsRef" }}
 {{- end }}
-{{- /* cosign v3.1.6's Azure registry credential helper can send AZURE_*
-credentials to registries that are not Azure (GO-2026-6225, no fixed
-release), so the signer is never given them. */}}
+{{- /* cosign before v3.1.7 can send AZURE_* credentials to registries that
+are not Azure (GO-2026-6225), and signer.image can name an image with such a
+cosign. Azure credentials are also not tested with the signer, so it is never
+given them. */}}
 {{- if hasPrefix "azurekms://" $s.key.kmsRef }}
-{{- fail "compiledCache.signer.key.kmsRef: azurekms:// is not supported until cosign fixes GO-2026-6225; use a key Secret or another KMS" }}
+{{- fail "compiledCache.signer.key.kmsRef: azurekms:// is not supported (not tested, and unsafe with cosign before v3.1.7, GO-2026-6225); use a key Secret or another KMS" }}
 {{- end }}
 {{- range $s.extraEnv }}
 {{- if hasPrefix "AZURE_" .name }}
-{{- fail "compiledCache.signer.extraEnv: AZURE_* variables are not supported until cosign fixes GO-2026-6225" }}
+{{- fail "compiledCache.signer.extraEnv: AZURE_* variables are not supported (not tested, and unsafe with cosign before v3.1.7, GO-2026-6225)" }}
 {{- end }}
 {{- if or (eq .name "SSL_CERT_DIR") (eq .name "SSL_CERT_FILE") }}
 {{- fail "compiledCache.signer.extraEnv: set compiledCache.signer.registryCABundle instead of SSL_CERT_DIR or SSL_CERT_FILE" }}
