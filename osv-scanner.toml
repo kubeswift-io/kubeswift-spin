@@ -2,13 +2,12 @@
 # apply, and a date to review it again (hack/check-osv-inputs.sh enforces
 # this form). Remove an entry as soon as a fixed version exists.
 
-# signer/cosign: cosign v3.1.6 links the Azure Container Registry credential
-# helper, which can send Azure credentials from AZURE_* environment variables
-# to non-ACR hosts. The chart refuses azurekms:// keys and AZURE_* variables
-# for the signer, so the helper has no credentials to send, and cosign only
-# contacts the record's cache repository, which the signer checks is the
-# platform's. No fixed version exists.
+# go.mod: the advisory is fixed in v1.48.0 of the OTLP exporters, which
+# go.mod uses. Its text limits the otlptrace module itself to v1.0.0-RC1
+# through v1.2.0, but its data gives that module no last affected version, so
+# the scanner reports every release. v1.48.0 of the module has no retry code.
+# Remove this entry when the advisory data is corrected.
 [[IgnoredVulns]]
-id = "GO-2026-6225"
+id = "GHSA-fjhj-hvgg-j937"
 ignoreUntil = 2027-01-31
-reason = "cache signer cosign: Azure ACR credential helper; the chart refuses AZURE_* variables and azurekms keys for the signer; no fix released"
+reason = "otlptrace v1.48.0 is not affected: the advisory text ends at v1.2.0 but its data has no end version; the exporters it covers are at the fixed v1.48.0"

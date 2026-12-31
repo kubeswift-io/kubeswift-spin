@@ -19,15 +19,24 @@ running replicas on upgrade) say so under "Upgrade notes".
   entrypoint imports none of these packages, so the published runtime
   image `spin-4.2.5-r2` is not affected and is not rebuilt; the next
   runtime image is built with Go 1.26.12.
-- The cache signer's cosign moves to v3.1.6 (sigstore 1.11.4, sigstore KMS
+- OpenTelemetry v1.48.0 and gRPC v1.85.0 in the controller module, for
+  GHSA-49pp-h3pg-v763, GHSA-fjhj-hvgg-j937 and GHSA-g3pw-h497-xqr9 in the
+  OTLP trace exporter. The controller, cache manager and cache signer link
+  the exporter through controller-runtime but never configure one, so none
+  of them affected kubeswift-spin. GHSA-fjhj-hvgg-j937 has a scanner
+  exception for the `otlptrace` module, whose advisory data has no last
+  affected version (see docs/security-model.md).
+- The cache signer's cosign moves to v3.1.7 (sigstore 1.11.4, sigstore KMS
   client modules 1.11.4, `golang.org/x/net` v0.64.0 for GO-2026-7051 and
   GO-2026-7052). cosign v3.1.6 fixes GHSA-2x42-5f92-cm4x,
   GHSA-vv3j-mww7-7h5p, GHSA-m887-h3mp-ww97 and GHSA-8984-84r5-8mvx, which
   concern verification and cosign's local OCI layouts; the signer only
-  signs remote digests, so none of them affected it. GO-2026-6225 has no
-  fixed release and keeps its exception. A signer image built from this
-  change passed the compiled-cache e2e in private mode on KubeSwift v0.34.0
-  on the lab cluster (151 checks).
+  signs remote digests, so none of them affected it. cosign v3.1.7
+  fixes GO-2026-6225, so its scanner exception is removed; the chart still
+  refuses `azurekms://` keys and `AZURE_*` variables, which are not tested
+  with the signer. A signer image with cosign v3.1.6 passed the
+  compiled-cache e2e in private mode on KubeSwift v0.34.0 on the lab cluster
+  (151 checks); v3.1.7 has not run there.
 
 ### Changed
 
